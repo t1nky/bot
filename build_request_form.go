@@ -46,6 +46,8 @@ type requestForm struct {
 	w          formWriter
 	fileParts  map[string]io.Reader
 	fieldNames map[string]struct{}
+	// streamFile, when set, takes each file in place of copying its bytes into w.
+	streamFile func(io.Reader)
 }
 
 func newRequestForm(w formWriter) *requestForm {
@@ -80,6 +82,10 @@ func (f *requestForm) addFilePart(partName, filename string, data io.Reader) err
 		return errCreatePart
 	}
 	f.fileParts[partName] = data
+	if f.streamFile != nil {
+		f.streamFile(data)
+		return nil
+	}
 	_, errCopy := io.Copy(w, data)
 	return errCopy
 }
@@ -104,7 +110,10 @@ func (f *requestForm) addFieldPart(fieldName string, value io.Reader) error {
 // buildRequestForm builds form-data for request
 // if params contains InputFile of type InputFileUpload, it will be added to form-data ad upload file. Also, for InputMedia attachments
 func buildRequestForm(w *multipart.Writer, params any) (int, error) {
-	form := newRequestForm(w)
+	return fillRequestForm(newRequestForm(w), params)
+}
+
+func fillRequestForm(form *requestForm, params any) (int, error) {
 	v := reflect.ValueOf(params).Elem()
 
 	var fieldsCount int

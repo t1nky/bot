@@ -25,21 +25,22 @@ type apiResponse struct {
 	} `json:"parameters,omitempty"`
 }
 
-// rawRequest materialises the multipart body up front so net/http can set
-// Request.ContentLength and Request.GetBody. Without them http2.Transport cannot
-// replay a POST after the server sends GOAWAY, and every call on a draining
-// connection fails. The price is that an upload is held in memory for the
-// duration of the request. A method with no fields is sent without a body and
-// without a Content-Type, as local telegram-bot-api servers reject an empty
-// multipart body.
+// rawRequest holds the multipart fields in memory and reads each file from its source
+// while the request is sent. A request without a file is a *bytes.Reader, so net/http
+// sets Request.ContentLength and Request.GetBody, and http2.Transport can replay it
+// after the server sends GOAWAY. A request with a file is read once and not replayed.
+// A method with no fields is sent without a body and without a Content-Type, as local
+// telegram-bot-api servers reject an empty multipart body.
 func (b *Bot) rawRequest(ctx context.Context, method string, params any, dest any) error {
-	var bodyBuf bytes.Buffer
-	form := multipart.NewWriter(&bodyBuf)
+	formBody := newRequestBody()
+	form := multipart.NewWriter(formBody)
 
 	var fieldsCount int
 	if params != nil && !reflect.ValueOf(params).IsNil() {
+		parts := newRequestForm(form)
+		parts.streamFile = formBody.streamFile
 		var errFormData error
-		fieldsCount, errFormData = buildRequestForm(form, params)
+		fieldsCount, errFormData = fillRequestForm(parts, params)
 		if errFormData != nil {
 			return fmt.Errorf("error build request form for method %s, %w", method, errFormData)
 		}
@@ -51,7 +52,7 @@ func (b *Bot) rawRequest(ctx context.Context, method string, params any, dest an
 		if errFormClose := form.Close(); errFormClose != nil {
 			return fmt.Errorf("error form close for method %s, %w", method, errFormClose)
 		}
-		requestBody = bytes.NewReader(bodyBuf.Bytes())
+		requestBody = formBody.reader()
 		contentType = form.FormDataContentType()
 	}
 
