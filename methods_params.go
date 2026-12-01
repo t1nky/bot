@@ -1,6 +1,8 @@
 package bot
 
 import (
+	"encoding/json"
+
 	"github.com/go-telegram/bot/models"
 )
 
@@ -20,21 +22,22 @@ type DeleteWebhookParams struct {
 
 // SendMessageParams https://core.telegram.org/bots/api#sendmessage
 type SendMessageParams struct {
-	BusinessConnectionID    string                          `json:"business_connection_id,omitempty"`
-	ChatID                  any                             `json:"chat_id"`
-	MessageThreadID         int                             `json:"message_thread_id,omitempty"`
-	DirectMessagesTopicID   int                             `json:"direct_messages_topic_id,omitempty"`
-	Text                    string                          `json:"text"`
-	ParseMode               models.ParseMode                `json:"parse_mode,omitempty"`
-	Entities                []models.MessageEntity          `json:"entities,omitempty"`
-	LinkPreviewOptions      *models.LinkPreviewOptions      `json:"link_preview_options,omitempty"`
-	DisableNotification     bool                            `json:"disable_notification,omitempty"`
-	ProtectContent          bool                            `json:"protect_content,omitempty"`
-	AllowPaidBroadcast      bool                            `json:"allow_paid_broadcast,omitempty"`
-	MessageEffectID         string                          `json:"message_effect_id,omitempty"`
-	SuggestedPostParameters *models.SuggestedPostParameters `json:"suggested_post_parameters,omitempty"`
-	ReplyParameters         *models.ReplyParameters         `json:"reply_parameters,omitempty"`
-	ReplyMarkup             models.ReplyMarkup              `json:"reply_markup,omitempty"`
+	BusinessConnectionID       string                             `json:"business_connection_id,omitempty"`
+	ChatID                     any                                `json:"chat_id,omitempty"`
+	MessageThreadID            int                                `json:"message_thread_id,omitempty"`
+	DirectMessagesTopicID      int                                `json:"direct_messages_topic_id,omitempty"`
+	EphemeralMessageParameters *models.EphemeralMessageParameters `json:"ephemeral_message_parameters,omitempty"`
+	Text                       string                             `json:"text"`
+	ParseMode                  models.ParseMode                   `json:"parse_mode,omitempty"`
+	Entities                   []models.MessageEntity             `json:"entities,omitempty"`
+	LinkPreviewOptions         *models.LinkPreviewOptions         `json:"link_preview_options,omitempty"`
+	DisableNotification        bool                               `json:"disable_notification,omitempty"`
+	ProtectContent             bool                               `json:"protect_content,omitempty"`
+	AllowPaidBroadcast         bool                               `json:"allow_paid_broadcast,omitempty"`
+	MessageEffectID            string                             `json:"message_effect_id,omitempty"`
+	SuggestedPostParameters    *models.SuggestedPostParameters    `json:"suggested_post_parameters,omitempty"`
+	ReplyParameters            *models.ReplyParameters            `json:"reply_parameters,omitempty"`
+	ReplyMarkup                models.ReplyMarkup                 `json:"reply_markup,omitempty"`
 }
 
 // ForwardMessageParams https://core.telegram.org/bots/api#forwardmessage
@@ -97,159 +100,207 @@ type CopyMessagesParams struct {
 
 // SendPhotoParams https://core.telegram.org/bots/api#sendphoto
 type SendPhotoParams struct {
-	BusinessConnectionID    string                          `json:"business_connection_id,omitempty"`
-	ChatID                  any                             `json:"chat_id"`
-	MessageThreadID         int                             `json:"message_thread_id,omitempty"`
-	DirectMessagesTopicID   int                             `json:"direct_messages_topic_id,omitempty"`
-	Photo                   models.InputFile                `json:"photo"`
-	Caption                 string                          `json:"caption,omitempty"`
-	ParseMode               models.ParseMode                `json:"parse_mode,omitempty"`
-	CaptionEntities         []models.MessageEntity          `json:"caption_entities,omitempty"`
-	ShowCaptionAboveMedia   bool                            `json:"show_caption_above_media,omitempty"`
-	HasSpoiler              bool                            `json:"has_spoiler,omitempty"`
-	DisableNotification     bool                            `json:"disable_notification,omitempty"`
-	ProtectContent          bool                            `json:"protect_content,omitempty"`
-	AllowPaidBroadcast      bool                            `json:"allow_paid_broadcast,omitempty"`
-	MessageEffectID         string                          `json:"message_effect_id,omitempty"`
-	SuggestedPostParameters *models.SuggestedPostParameters `json:"suggested_post_parameters,omitempty"`
-	ReplyParameters         *models.ReplyParameters         `json:"reply_parameters,omitempty"`
-	ReplyMarkup             models.ReplyMarkup              `json:"reply_markup,omitempty"`
+	BusinessConnectionID       string                             `json:"business_connection_id,omitempty"`
+	ChatID                     any                                `json:"chat_id,omitempty"`
+	MessageThreadID            int                                `json:"message_thread_id,omitempty"`
+	DirectMessagesTopicID      int                                `json:"direct_messages_topic_id,omitempty"`
+	EphemeralMessageParameters *models.EphemeralMessageParameters `json:"ephemeral_message_parameters,omitempty"`
+	Photo                      models.InputFile                   `json:"photo"`
+	Caption                    string                             `json:"caption,omitempty"`
+	ParseMode                  models.ParseMode                   `json:"parse_mode,omitempty"`
+	CaptionEntities            []models.MessageEntity             `json:"caption_entities,omitempty"`
+	ShowCaptionAboveMedia      bool                               `json:"show_caption_above_media,omitempty"`
+	HasSpoiler                 bool                               `json:"has_spoiler,omitempty"`
+	DisableNotification        bool                               `json:"disable_notification,omitempty"`
+	ProtectContent             bool                               `json:"protect_content,omitempty"`
+	AllowPaidBroadcast         bool                               `json:"allow_paid_broadcast,omitempty"`
+	MessageEffectID            string                             `json:"message_effect_id,omitempty"`
+	SuggestedPostParameters    *models.SuggestedPostParameters    `json:"suggested_post_parameters,omitempty"`
+	ReplyParameters            *models.ReplyParameters            `json:"reply_parameters,omitempty"`
+	ReplyMarkup                models.ReplyMarkup                 `json:"reply_markup,omitempty"`
 }
 
 // SendAudioParams https://core.telegram.org/bots/api#sendaudio
 type SendAudioParams struct {
-	BusinessConnectionID    string                          `json:"business_connection_id,omitempty"`
-	ChatID                  any                             `json:"chat_id"`
-	MessageThreadID         int                             `json:"message_thread_id,omitempty"`
-	DirectMessagesTopicID   int                             `json:"direct_messages_topic_id,omitempty"`
-	Audio                   models.InputFile                `json:"audio"`
-	Caption                 string                          `json:"caption,omitempty"`
-	ParseMode               models.ParseMode                `json:"parse_mode,omitempty"`
-	CaptionEntities         []models.MessageEntity          `json:"caption_entities,omitempty"`
-	Duration                int                             `json:"duration,omitempty"`
-	Performer               string                          `json:"performer,omitempty"`
-	Title                   string                          `json:"title,omitempty"`
-	Thumbnail               models.InputFile                `json:"thumbnail,omitempty"`
-	DisableNotification     bool                            `json:"disable_notification,omitempty"`
-	ProtectContent          bool                            `json:"protect_content,omitempty"`
-	AllowPaidBroadcast      bool                            `json:"allow_paid_broadcast,omitempty"`
-	MessageEffectID         string                          `json:"message_effect_id,omitempty"`
-	SuggestedPostParameters *models.SuggestedPostParameters `json:"suggested_post_parameters,omitempty"`
-	ReplyParameters         *models.ReplyParameters         `json:"reply_parameters,omitempty"`
-	ReplyMarkup             models.ReplyMarkup              `json:"reply_markup,omitempty"`
+	BusinessConnectionID       string                             `json:"business_connection_id,omitempty"`
+	ChatID                     any                                `json:"chat_id,omitempty"`
+	MessageThreadID            int                                `json:"message_thread_id,omitempty"`
+	DirectMessagesTopicID      int                                `json:"direct_messages_topic_id,omitempty"`
+	EphemeralMessageParameters *models.EphemeralMessageParameters `json:"ephemeral_message_parameters,omitempty"`
+	Audio                      models.InputFile                   `json:"audio"`
+	Caption                    string                             `json:"caption,omitempty"`
+	ParseMode                  models.ParseMode                   `json:"parse_mode,omitempty"`
+	CaptionEntities            []models.MessageEntity             `json:"caption_entities,omitempty"`
+	Duration                   int                                `json:"duration,omitempty"`
+	Performer                  string                             `json:"performer,omitempty"`
+	Title                      string                             `json:"title,omitempty"`
+	Thumbnail                  models.InputFile                   `json:"thumbnail,omitempty"`
+	DisableNotification        bool                               `json:"disable_notification,omitempty"`
+	ProtectContent             bool                               `json:"protect_content,omitempty"`
+	AllowPaidBroadcast         bool                               `json:"allow_paid_broadcast,omitempty"`
+	MessageEffectID            string                             `json:"message_effect_id,omitempty"`
+	SuggestedPostParameters    *models.SuggestedPostParameters    `json:"suggested_post_parameters,omitempty"`
+	ReplyParameters            *models.ReplyParameters            `json:"reply_parameters,omitempty"`
+	ReplyMarkup                models.ReplyMarkup                 `json:"reply_markup,omitempty"`
 }
 
 // SendDocumentParams https://core.telegram.org/bots/api#senddocument
 type SendDocumentParams struct {
-	BusinessConnectionID        string                          `json:"business_connection_id,omitempty"`
-	ChatID                      any                             `json:"chat_id"`
-	MessageThreadID             int                             `json:"message_thread_id,omitempty"`
-	DirectMessagesTopicID       int                             `json:"direct_messages_topic_id,omitempty"`
-	Document                    models.InputFile                `json:"document"`
-	Thumbnail                   models.InputFile                `json:"thumbnail,omitempty"`
-	Caption                     string                          `json:"caption,omitempty"`
-	ParseMode                   models.ParseMode                `json:"parse_mode,omitempty"`
-	CaptionEntities             []models.MessageEntity          `json:"caption_entities,omitempty"`
-	DisableContentTypeDetection bool                            `json:"disable_content_type_detection,omitempty"`
-	DisableNotification         bool                            `json:"disable_notification,omitempty"`
-	ProtectContent              bool                            `json:"protect_content,omitempty"`
-	AllowPaidBroadcast          bool                            `json:"allow_paid_broadcast,omitempty"`
-	MessageEffectID             string                          `json:"message_effect_id,omitempty"`
-	SuggestedPostParameters     *models.SuggestedPostParameters `json:"suggested_post_parameters,omitempty"`
-	ReplyParameters             *models.ReplyParameters         `json:"reply_parameters,omitempty"`
-	ReplyMarkup                 models.ReplyMarkup              `json:"reply_markup,omitempty"`
+	BusinessConnectionID        string                             `json:"business_connection_id,omitempty"`
+	ChatID                      any                                `json:"chat_id,omitempty"`
+	MessageThreadID             int                                `json:"message_thread_id,omitempty"`
+	DirectMessagesTopicID       int                                `json:"direct_messages_topic_id,omitempty"`
+	EphemeralMessageParameters  *models.EphemeralMessageParameters `json:"ephemeral_message_parameters,omitempty"`
+	Document                    models.InputFile                   `json:"document"`
+	Thumbnail                   models.InputFile                   `json:"thumbnail,omitempty"`
+	Caption                     string                             `json:"caption,omitempty"`
+	ParseMode                   models.ParseMode                   `json:"parse_mode,omitempty"`
+	CaptionEntities             []models.MessageEntity             `json:"caption_entities,omitempty"`
+	DisableContentTypeDetection bool                               `json:"disable_content_type_detection,omitempty"`
+	DisableNotification         bool                               `json:"disable_notification,omitempty"`
+	ProtectContent              bool                               `json:"protect_content,omitempty"`
+	AllowPaidBroadcast          bool                               `json:"allow_paid_broadcast,omitempty"`
+	MessageEffectID             string                             `json:"message_effect_id,omitempty"`
+	SuggestedPostParameters     *models.SuggestedPostParameters    `json:"suggested_post_parameters,omitempty"`
+	ReplyParameters             *models.ReplyParameters            `json:"reply_parameters,omitempty"`
+	ReplyMarkup                 models.ReplyMarkup                 `json:"reply_markup,omitempty"`
 }
 
 // SendVideoParams https://core.telegram.org/bots/api#sendvideo
 type SendVideoParams struct {
-	BusinessConnectionID    string                          `json:"business_connection_id,omitempty"`
-	ChatID                  any                             `json:"chat_id"`
-	MessageThreadID         int                             `json:"message_thread_id,omitempty"`
-	DirectMessagesTopicID   int                             `json:"direct_messages_topic_id,omitempty"`
-	Video                   models.InputFile                `json:"video"`
-	Duration                int                             `json:"duration,omitempty"`
-	Width                   int                             `json:"width,omitempty"`
-	Height                  int                             `json:"height,omitempty"`
-	Thumbnail               models.InputFile                `json:"thumbnail,omitempty"`
-	Cover                   models.InputFile                `json:"cover,omitempty"`
-	StartTimestamp          int                             `json:"start_timestamp,omitempty"`
-	Caption                 string                          `json:"caption,omitempty"`
-	ParseMode               models.ParseMode                `json:"parse_mode,omitempty"`
-	CaptionEntities         []models.MessageEntity          `json:"caption_entities,omitempty"`
-	ShowCaptionAboveMedia   bool                            `json:"show_caption_above_media,omitempty"`
-	HasSpoiler              bool                            `json:"has_spoiler,omitempty"`
-	SupportsStreaming       bool                            `json:"supports_streaming,omitempty"`
-	DisableNotification     bool                            `json:"disable_notification,omitempty"`
-	ProtectContent          bool                            `json:"protect_content,omitempty"`
-	AllowPaidBroadcast      bool                            `json:"allow_paid_broadcast,omitempty"`
-	MessageEffectID         string                          `json:"message_effect_id,omitempty"`
-	SuggestedPostParameters *models.SuggestedPostParameters `json:"suggested_post_parameters,omitempty"`
-	ReplyParameters         *models.ReplyParameters         `json:"reply_parameters,omitempty"`
-	ReplyMarkup             models.ReplyMarkup              `json:"reply_markup,omitempty"`
+	BusinessConnectionID       string                             `json:"business_connection_id,omitempty"`
+	ChatID                     any                                `json:"chat_id,omitempty"`
+	MessageThreadID            int                                `json:"message_thread_id,omitempty"`
+	DirectMessagesTopicID      int                                `json:"direct_messages_topic_id,omitempty"`
+	EphemeralMessageParameters *models.EphemeralMessageParameters `json:"ephemeral_message_parameters,omitempty"`
+	Video                      models.InputFile                   `json:"video"`
+	Duration                   int                                `json:"duration,omitempty"`
+	Width                      int                                `json:"width,omitempty"`
+	Height                     int                                `json:"height,omitempty"`
+	Thumbnail                  models.InputFile                   `json:"thumbnail,omitempty"`
+	Cover                      models.InputFile                   `json:"cover,omitempty"`
+	StartTimestamp             int                                `json:"start_timestamp,omitempty"`
+	Caption                    string                             `json:"caption,omitempty"`
+	ParseMode                  models.ParseMode                   `json:"parse_mode,omitempty"`
+	CaptionEntities            []models.MessageEntity             `json:"caption_entities,omitempty"`
+	ShowCaptionAboveMedia      bool                               `json:"show_caption_above_media,omitempty"`
+	HasSpoiler                 bool                               `json:"has_spoiler,omitempty"`
+	SupportsStreaming          bool                               `json:"supports_streaming,omitempty"`
+	DisableNotification        bool                               `json:"disable_notification,omitempty"`
+	ProtectContent             bool                               `json:"protect_content,omitempty"`
+	AllowPaidBroadcast         bool                               `json:"allow_paid_broadcast,omitempty"`
+	MessageEffectID            string                             `json:"message_effect_id,omitempty"`
+	SuggestedPostParameters    *models.SuggestedPostParameters    `json:"suggested_post_parameters,omitempty"`
+	ReplyParameters            *models.ReplyParameters            `json:"reply_parameters,omitempty"`
+	ReplyMarkup                models.ReplyMarkup                 `json:"reply_markup,omitempty"`
 }
 
 // SendAnimationParams https://core.telegram.org/bots/api#sendanimation
 type SendAnimationParams struct {
-	BusinessConnectionID    string                          `json:"business_connection_id,omitempty"`
-	ChatID                  any                             `json:"chat_id"`
-	MessageThreadID         int                             `json:"message_thread_id,omitempty"`
-	DirectMessagesTopicID   int                             `json:"direct_messages_topic_id,omitempty"`
-	Animation               models.InputFile                `json:"animation"`
-	Duration                int                             `json:"duration,omitempty"`
-	Width                   int                             `json:"width,omitempty"`
-	Height                  int                             `json:"height,omitempty"`
-	Thumbnail               models.InputFile                `json:"thumbnail,omitempty"`
-	Caption                 string                          `json:"caption,omitempty"`
-	ParseMode               models.ParseMode                `json:"parse_mode,omitempty"`
-	CaptionEntities         []models.MessageEntity          `json:"caption_entities,omitempty"`
-	ShowCaptionAboveMedia   bool                            `json:"show_caption_above_media,omitempty"`
-	HasSpoiler              bool                            `json:"has_spoiler,omitempty"`
-	DisableNotification     bool                            `json:"disable_notification,omitempty"`
-	ProtectContent          bool                            `json:"protect_content,omitempty"`
-	AllowPaidBroadcast      bool                            `json:"allow_paid_broadcast,omitempty"`
-	MessageEffectID         string                          `json:"message_effect_id,omitempty"`
-	SuggestedPostParameters *models.SuggestedPostParameters `json:"suggested_post_parameters,omitempty"`
-	ReplyParameters         *models.ReplyParameters         `json:"reply_parameters,omitempty"`
-	ReplyMarkup             models.ReplyMarkup              `json:"reply_markup,omitempty"`
+	BusinessConnectionID       string                             `json:"business_connection_id,omitempty"`
+	ChatID                     any                                `json:"chat_id,omitempty"`
+	MessageThreadID            int                                `json:"message_thread_id,omitempty"`
+	DirectMessagesTopicID      int                                `json:"direct_messages_topic_id,omitempty"`
+	EphemeralMessageParameters *models.EphemeralMessageParameters `json:"ephemeral_message_parameters,omitempty"`
+	Animation                  models.InputFile                   `json:"animation"`
+	Duration                   int                                `json:"duration,omitempty"`
+	Width                      int                                `json:"width,omitempty"`
+	Height                     int                                `json:"height,omitempty"`
+	Thumbnail                  models.InputFile                   `json:"thumbnail,omitempty"`
+	Caption                    string                             `json:"caption,omitempty"`
+	ParseMode                  models.ParseMode                   `json:"parse_mode,omitempty"`
+	CaptionEntities            []models.MessageEntity             `json:"caption_entities,omitempty"`
+	ShowCaptionAboveMedia      bool                               `json:"show_caption_above_media,omitempty"`
+	HasSpoiler                 bool                               `json:"has_spoiler,omitempty"`
+	DisableNotification        bool                               `json:"disable_notification,omitempty"`
+	ProtectContent             bool                               `json:"protect_content,omitempty"`
+	AllowPaidBroadcast         bool                               `json:"allow_paid_broadcast,omitempty"`
+	MessageEffectID            string                             `json:"message_effect_id,omitempty"`
+	SuggestedPostParameters    *models.SuggestedPostParameters    `json:"suggested_post_parameters,omitempty"`
+	ReplyParameters            *models.ReplyParameters            `json:"reply_parameters,omitempty"`
+	ReplyMarkup                models.ReplyMarkup                 `json:"reply_markup,omitempty"`
 }
 
 // SendVoiceParams https://core.telegram.org/bots/api#sendvoice
 type SendVoiceParams struct {
-	BusinessConnectionID    string                          `json:"business_connection_id,omitempty"`
-	ChatID                  any                             `json:"chat_id"`
-	MessageThreadID         int                             `json:"message_thread_id,omitempty"`
-	DirectMessagesTopicID   int                             `json:"direct_messages_topic_id,omitempty"`
-	Voice                   models.InputFile                `json:"voice"`
-	Caption                 string                          `json:"caption,omitempty"`
-	ParseMode               models.ParseMode                `json:"parse_mode,omitempty"`
-	CaptionEntities         []models.MessageEntity          `json:"caption_entities,omitempty"`
-	Duration                int                             `json:"duration,omitempty"`
-	DisableNotification     bool                            `json:"disable_notification,omitempty"`
-	ProtectContent          bool                            `json:"protect_content,omitempty"`
-	AllowPaidBroadcast      bool                            `json:"allow_paid_broadcast,omitempty"`
-	MessageEffectID         string                          `json:"message_effect_id,omitempty"`
-	SuggestedPostParameters *models.SuggestedPostParameters `json:"suggested_post_parameters,omitempty"`
-	ReplyParameters         *models.ReplyParameters         `json:"reply_parameters,omitempty"`
-	ReplyMarkup             models.ReplyMarkup              `json:"reply_markup,omitempty"`
+	BusinessConnectionID       string                             `json:"business_connection_id,omitempty"`
+	ChatID                     any                                `json:"chat_id,omitempty"`
+	MessageThreadID            int                                `json:"message_thread_id,omitempty"`
+	DirectMessagesTopicID      int                                `json:"direct_messages_topic_id,omitempty"`
+	EphemeralMessageParameters *models.EphemeralMessageParameters `json:"ephemeral_message_parameters,omitempty"`
+	Voice                      models.InputFile                   `json:"voice"`
+	Caption                    string                             `json:"caption,omitempty"`
+	ParseMode                  models.ParseMode                   `json:"parse_mode,omitempty"`
+	CaptionEntities            []models.MessageEntity             `json:"caption_entities,omitempty"`
+	Duration                   int                                `json:"duration,omitempty"`
+	DisableNotification        bool                               `json:"disable_notification,omitempty"`
+	ProtectContent             bool                               `json:"protect_content,omitempty"`
+	AllowPaidBroadcast         bool                               `json:"allow_paid_broadcast,omitempty"`
+	MessageEffectID            string                             `json:"message_effect_id,omitempty"`
+	SuggestedPostParameters    *models.SuggestedPostParameters    `json:"suggested_post_parameters,omitempty"`
+	ReplyParameters            *models.ReplyParameters            `json:"reply_parameters,omitempty"`
+	ReplyMarkup                models.ReplyMarkup                 `json:"reply_markup,omitempty"`
 }
 
 // SendVideoNoteParams https://core.telegram.org/bots/api#sendvideonote
 type SendVideoNoteParams struct {
-	BusinessConnectionID    string                          `json:"business_connection_id,omitempty"`
-	ChatID                  any                             `json:"chat_id"`
-	MessageThreadID         int                             `json:"message_thread_id,omitempty"`
-	DirectMessagesTopicID   int                             `json:"direct_messages_topic_id,omitempty"`
-	VideoNote               models.InputFile                `json:"video_note"`
-	Duration                int                             `json:"duration,omitempty"`
-	Length                  int                             `json:"length,omitempty"`
-	Thumbnail               models.InputFile                `json:"thumbnail,omitempty"`
-	DisableNotification     bool                            `json:"disable_notification,omitempty"`
-	ProtectContent          bool                            `json:"protect_content,omitempty"`
-	AllowPaidBroadcast      bool                            `json:"allow_paid_broadcast,omitempty"`
-	MessageEffectID         string                          `json:"message_effect_id,omitempty"`
-	SuggestedPostParameters *models.SuggestedPostParameters `json:"suggested_post_parameters,omitempty"`
-	ReplyParameters         *models.ReplyParameters         `json:"reply_parameters,omitempty"`
-	ReplyMarkup             models.ReplyMarkup              `json:"reply_markup,omitempty"`
+	BusinessConnectionID       string                             `json:"business_connection_id,omitempty"`
+	ChatID                     any                                `json:"chat_id,omitempty"`
+	MessageThreadID            int                                `json:"message_thread_id,omitempty"`
+	DirectMessagesTopicID      int                                `json:"direct_messages_topic_id,omitempty"`
+	EphemeralMessageParameters *models.EphemeralMessageParameters `json:"ephemeral_message_parameters,omitempty"`
+	VideoNote                  models.InputFile                   `json:"video_note"`
+	Duration                   int                                `json:"duration,omitempty"`
+	Length                     int                                `json:"length,omitempty"`
+	Thumbnail                  models.InputFile                   `json:"thumbnail,omitempty"`
+	DisableNotification        bool                               `json:"disable_notification,omitempty"`
+	ProtectContent             bool                               `json:"protect_content,omitempty"`
+	AllowPaidBroadcast         bool                               `json:"allow_paid_broadcast,omitempty"`
+	MessageEffectID            string                             `json:"message_effect_id,omitempty"`
+	SuggestedPostParameters    *models.SuggestedPostParameters    `json:"suggested_post_parameters,omitempty"`
+	ReplyParameters            *models.ReplyParameters            `json:"reply_parameters,omitempty"`
+	ReplyMarkup                models.ReplyMarkup                 `json:"reply_markup,omitempty"`
+}
+
+// SendWidgetParams https://core.telegram.org/bots/api#sendwidget
+type SendWidgetParams struct {
+	ChatID                any                     `json:"chat_id"`
+	MessageThreadID       int                     `json:"message_thread_id,omitempty"`
+	HTML                  string                  `json:"html"`
+	Width                 int                     `json:"width,omitempty"`
+	Height                int                     `json:"height,omitempty"`
+	PublicData            string                  `json:"public_data,omitempty"`
+	ChatData              string                  `json:"chat_data,omitempty"`
+	Caption               string                  `json:"caption,omitempty"`
+	ParseMode             models.ParseMode        `json:"parse_mode,omitempty"`
+	CaptionEntities       []models.MessageEntity  `json:"caption_entities,omitempty"`
+	ShowCaptionAboveMedia bool                    `json:"show_caption_above_media,omitempty"`
+	AllowQueries          bool                    `json:"allow_queries,omitempty"`
+	IsShared              bool                    `json:"is_shared,omitempty"`
+	DisableNotification   bool                    `json:"disable_notification,omitempty"`
+	ProtectContent        bool                    `json:"protect_content,omitempty"`
+	AllowPaidBroadcast    bool                    `json:"allow_paid_broadcast,omitempty"`
+	MessageEffectID       string                  `json:"message_effect_id,omitempty"`
+	ReplyParameters       *models.ReplyParameters `json:"reply_parameters,omitempty"`
+	ReplyMarkup           models.ReplyMarkup      `json:"reply_markup,omitempty"`
+}
+
+// SendSharedWidgetParams https://core.telegram.org/bots/api#sendsharedwidget
+type SendSharedWidgetParams struct {
+	ChatID                any                     `json:"chat_id"`
+	MessageThreadID       int                     `json:"message_thread_id,omitempty"`
+	WidgetID              string                  `json:"widget_id"`
+	ChatData              string                  `json:"chat_data,omitempty"`
+	Caption               string                  `json:"caption,omitempty"`
+	ParseMode             models.ParseMode        `json:"parse_mode,omitempty"`
+	CaptionEntities       []models.MessageEntity  `json:"caption_entities,omitempty"`
+	ShowCaptionAboveMedia bool                    `json:"show_caption_above_media,omitempty"`
+	DisableNotification   bool                    `json:"disable_notification,omitempty"`
+	ProtectContent        bool                    `json:"protect_content,omitempty"`
+	AllowPaidBroadcast    bool                    `json:"allow_paid_broadcast,omitempty"`
+	MessageEffectID       string                  `json:"message_effect_id,omitempty"`
+	ReplyParameters       *models.ReplyParameters `json:"reply_parameters,omitempty"`
+	ReplyMarkup           models.ReplyMarkup      `json:"reply_markup,omitempty"`
 }
 
 // SendPaidMediaParams https://core.telegram.org/bots/api#sendpaidmedia
@@ -289,23 +340,24 @@ type SendMediaGroupParams struct {
 
 // SendLocationParams https://core.telegram.org/bots/api#sendlocation
 type SendLocationParams struct {
-	BusinessConnectionID    string                          `json:"business_connection_id,omitempty"`
-	ChatID                  any                             `json:"chat_id"`
-	MessageThreadID         int                             `json:"message_thread_id,omitempty"`
-	DirectMessagesTopicID   int                             `json:"direct_messages_topic_id,omitempty"`
-	Latitude                float64                         `json:"latitude"`
-	Longitude               float64                         `json:"longitude"`
-	HorizontalAccuracy      float64                         `json:"horizontal_accuracy,omitempty"`
-	LivePeriod              int                             `json:"live_period,omitempty"`
-	Heading                 int                             `json:"heading,omitempty"`
-	ProximityAlertRadius    int                             `json:"proximity_alert_radius,omitempty"`
-	DisableNotification     bool                            `json:"disable_notification,omitempty"`
-	ProtectContent          bool                            `json:"protect_content,omitempty"`
-	AllowPaidBroadcast      bool                            `json:"allow_paid_broadcast,omitempty"`
-	MessageEffectID         string                          `json:"message_effect_id,omitempty"`
-	SuggestedPostParameters *models.SuggestedPostParameters `json:"suggested_post_parameters,omitempty"`
-	ReplyParameters         *models.ReplyParameters         `json:"reply_parameters,omitempty"`
-	ReplyMarkup             models.ReplyMarkup              `json:"reply_markup,omitempty"`
+	BusinessConnectionID       string                             `json:"business_connection_id,omitempty"`
+	ChatID                     any                                `json:"chat_id,omitempty"`
+	MessageThreadID            int                                `json:"message_thread_id,omitempty"`
+	DirectMessagesTopicID      int                                `json:"direct_messages_topic_id,omitempty"`
+	EphemeralMessageParameters *models.EphemeralMessageParameters `json:"ephemeral_message_parameters,omitempty"`
+	Latitude                   float64                            `json:"latitude"`
+	Longitude                  float64                            `json:"longitude"`
+	HorizontalAccuracy         float64                            `json:"horizontal_accuracy,omitempty"`
+	LivePeriod                 int                                `json:"live_period,omitempty"`
+	Heading                    int                                `json:"heading,omitempty"`
+	ProximityAlertRadius       int                                `json:"proximity_alert_radius,omitempty"`
+	DisableNotification        bool                               `json:"disable_notification,omitempty"`
+	ProtectContent             bool                               `json:"protect_content,omitempty"`
+	AllowPaidBroadcast         bool                               `json:"allow_paid_broadcast,omitempty"`
+	MessageEffectID            string                             `json:"message_effect_id,omitempty"`
+	SuggestedPostParameters    *models.SuggestedPostParameters    `json:"suggested_post_parameters,omitempty"`
+	ReplyParameters            *models.ReplyParameters            `json:"reply_parameters,omitempty"`
+	ReplyMarkup                models.ReplyMarkup                 `json:"reply_markup,omitempty"`
 }
 
 type EditMessageLiveLocationParams struct {
@@ -332,44 +384,46 @@ type StopMessageLiveLocationParams struct {
 
 // SendVenueParams https://core.telegram.org/bots/api#sendvenue
 type SendVenueParams struct {
-	BusinessConnectionID    string                          `json:"business_connection_id,omitempty"`
-	ChatID                  any                             `json:"chat_id"`
-	MessageThreadID         int                             `json:"message_thread_id,omitempty"`
-	DirectMessagesTopicID   int                             `json:"direct_messages_topic_id,omitempty"`
-	Latitude                float64                         `json:"latitude"`
-	Longitude               float64                         `json:"longitude"`
-	Title                   string                          `json:"title"`
-	Address                 string                          `json:"address"`
-	FoursquareID            string                          `json:"foursquare_id,omitempty"`
-	FoursquareType          string                          `json:"foursquare_type,omitempty"`
-	GooglePlaceID           string                          `json:"google_place_id,omitempty"`
-	GooglePlaceType         string                          `json:"google_place_type,omitempty"`
-	DisableNotification     bool                            `json:"disable_notification,omitempty"`
-	ProtectContent          bool                            `json:"protect_content,omitempty"`
-	AllowPaidBroadcast      bool                            `json:"allow_paid_broadcast,omitempty"`
-	MessageEffectID         string                          `json:"message_effect_id,omitempty"`
-	SuggestedPostParameters *models.SuggestedPostParameters `json:"suggested_post_parameters,omitempty"`
-	ReplyParameters         *models.ReplyParameters         `json:"reply_parameters,omitempty"`
-	ReplyMarkup             models.ReplyMarkup              `json:"reply_markup,omitempty"`
+	BusinessConnectionID       string                             `json:"business_connection_id,omitempty"`
+	ChatID                     any                                `json:"chat_id,omitempty"`
+	MessageThreadID            int                                `json:"message_thread_id,omitempty"`
+	DirectMessagesTopicID      int                                `json:"direct_messages_topic_id,omitempty"`
+	EphemeralMessageParameters *models.EphemeralMessageParameters `json:"ephemeral_message_parameters,omitempty"`
+	Latitude                   float64                            `json:"latitude"`
+	Longitude                  float64                            `json:"longitude"`
+	Title                      string                             `json:"title"`
+	Address                    string                             `json:"address"`
+	FoursquareID               string                             `json:"foursquare_id,omitempty"`
+	FoursquareType             string                             `json:"foursquare_type,omitempty"`
+	GooglePlaceID              string                             `json:"google_place_id,omitempty"`
+	GooglePlaceType            string                             `json:"google_place_type,omitempty"`
+	DisableNotification        bool                               `json:"disable_notification,omitempty"`
+	ProtectContent             bool                               `json:"protect_content,omitempty"`
+	AllowPaidBroadcast         bool                               `json:"allow_paid_broadcast,omitempty"`
+	MessageEffectID            string                             `json:"message_effect_id,omitempty"`
+	SuggestedPostParameters    *models.SuggestedPostParameters    `json:"suggested_post_parameters,omitempty"`
+	ReplyParameters            *models.ReplyParameters            `json:"reply_parameters,omitempty"`
+	ReplyMarkup                models.ReplyMarkup                 `json:"reply_markup,omitempty"`
 }
 
 // SendContactParams https://core.telegram.org/bots/api#sendcontact
 type SendContactParams struct {
-	BusinessConnectionID    string                          `json:"business_connection_id,omitempty"`
-	ChatID                  any                             `json:"chat_id"`
-	MessageThreadID         int                             `json:"message_thread_id,omitempty"`
-	DirectMessagesTopicID   int                             `json:"direct_messages_topic_id,omitempty"`
-	PhoneNumber             string                          `json:"phone_number"`
-	FirstName               string                          `json:"first_name"`
-	LastName                string                          `json:"last_name,omitempty"`
-	VCard                   string                          `json:"vcard,omitempty"`
-	DisableNotification     bool                            `json:"disable_notification,omitempty"`
-	ProtectContent          bool                            `json:"protect_content,omitempty"`
-	AllowPaidBroadcast      bool                            `json:"allow_paid_broadcast,omitempty"`
-	MessageEffectID         string                          `json:"message_effect_id,omitempty"`
-	SuggestedPostParameters *models.SuggestedPostParameters `json:"suggested_post_parameters,omitempty"`
-	ReplyParameters         *models.ReplyParameters         `json:"reply_parameters,omitempty"`
-	ReplyMarkup             models.ReplyMarkup              `json:"reply_markup,omitempty"`
+	BusinessConnectionID       string                             `json:"business_connection_id,omitempty"`
+	ChatID                     any                                `json:"chat_id,omitempty"`
+	MessageThreadID            int                                `json:"message_thread_id,omitempty"`
+	DirectMessagesTopicID      int                                `json:"direct_messages_topic_id,omitempty"`
+	EphemeralMessageParameters *models.EphemeralMessageParameters `json:"ephemeral_message_parameters,omitempty"`
+	PhoneNumber                string                             `json:"phone_number"`
+	FirstName                  string                             `json:"first_name"`
+	LastName                   string                             `json:"last_name,omitempty"`
+	VCard                      string                             `json:"vcard,omitempty"`
+	DisableNotification        bool                               `json:"disable_notification,omitempty"`
+	ProtectContent             bool                               `json:"protect_content,omitempty"`
+	AllowPaidBroadcast         bool                               `json:"allow_paid_broadcast,omitempty"`
+	MessageEffectID            string                             `json:"message_effect_id,omitempty"`
+	SuggestedPostParameters    *models.SuggestedPostParameters    `json:"suggested_post_parameters,omitempty"`
+	ReplyParameters            *models.ReplyParameters            `json:"reply_parameters,omitempty"`
+	ReplyMarkup                models.ReplyMarkup                 `json:"reply_markup,omitempty"`
 }
 
 // SendPollParams https://core.telegram.org/bots/api#sendpoll
@@ -511,6 +565,7 @@ type PromoteChatMemberParams struct {
 	CanManageTopics         bool  `json:"can_manage_topics,omitempty"`
 	CanManageDirectMessages bool  `json:"can_manage_direct_messages,omitempty"`
 	CanManageTags           bool  `json:"can_manage_tags,omitempty"`
+	CanSendWelcomeMessages  bool  `json:"can_send_welcome_messages,omitempty"`
 }
 
 type SetChatAdministratorCustomTitleParams struct {
@@ -582,6 +637,16 @@ type ApproveChatJoinRequestParams struct {
 type DeclineChatJoinRequestParams struct {
 	ChatID any   `json:"chat_id"`
 	UserID int64 `json:"user_id"`
+}
+
+type AnswerChatJoinRequestQueryParams struct {
+	ChatJoinRequestQueryID string                            `json:"chat_join_request_query_id"`
+	Result                 models.ChatJoinRequestQueryResult `json:"result"`
+}
+
+type SendChatJoinRequestWebAppParams struct {
+	ChatJoinRequestQueryID string `json:"chat_join_request_query_id"`
+	WebAppURL              string `json:"web_app_url"`
 }
 
 type SetChatPhotoParams struct {
@@ -717,6 +782,12 @@ type AnswerCallbackQueryParams struct {
 	CacheTime       int    `json:"cache_time,omitempty"`
 }
 
+// AnswerWidgetQueryParams https://core.telegram.org/bots/api#answerwidgetquery
+type AnswerWidgetQueryParams struct {
+	WidgetQueryID string `json:"widget_query_id"`
+	Data          string `json:"data,omitempty"`
+}
+
 // GetUserChatBoostsParams https://core.telegram.org/bots/api#getuserchatboosts
 type GetUserChatBoostsParams struct {
 	ChatID any `json:"chat_id"`
@@ -726,6 +797,36 @@ type GetUserChatBoostsParams struct {
 // GetBusinessConnectionParams https://core.telegram.org/bots/api#getbusinessconnection
 type GetBusinessConnectionParams struct {
 	BusinessConnectionID any `json:"business_connection_id"`
+}
+
+// CallbackQueryMode is how the bot receives callback queries from buttons
+// in messages it sent.
+// https://core.telegram.org/bots/api#setmysettings
+type CallbackQueryMode string
+
+const (
+	CallbackQueryModeDefault CallbackQueryMode = "default"
+	CallbackQueryModeAuto    CallbackQueryMode = "auto"
+	CallbackQueryModeInline  CallbackQueryMode = "inline"
+)
+
+// SetMySettingsParams https://core.telegram.org/bots/api#setmysettings
+type SetMySettingsParams struct {
+	SupportsInlineQueries          *bool             `json:"supports_inline_queries,omitempty"`
+	InlineQueryPlaceholder         *string           `json:"inline_query_placeholder,omitempty"`
+	NeedsInlineQueryLocation       *bool             `json:"needs_inline_query_location,omitempty"`
+	InlineFeedbackShareDenominator *int              `json:"inline_feedback_share_denominator,omitempty"`
+	CanJoinGroups                  *bool             `json:"can_join_groups,omitempty"`
+	CanReadAllGroupMessages        *bool             `json:"can_read_all_group_messages,omitempty"`
+	CanConnectToBusiness           *bool             `json:"can_connect_to_business,omitempty"`
+	CanManageBots                  *bool             `json:"can_manage_bots,omitempty"`
+	SupportsGuestQueries           *bool             `json:"supports_guest_queries,omitempty"`
+	SupportsJoinRequestQueries     *bool             `json:"supports_join_request_queries,omitempty"`
+	HasTopicsEnabled               *bool             `json:"has_topics_enabled,omitempty"`
+	AllowsUsersToCreateTopics      *bool             `json:"allows_users_to_create_topics,omitempty"`
+	HasTopicSidebar                *bool             `json:"has_topic_sidebar,omitempty"`
+	CanCommunicateWithBots         *bool             `json:"can_communicate_with_bots,omitempty"`
+	CallbackQueryMode              CallbackQueryMode `json:"callback_query_mode,omitempty"`
 }
 
 type SetMyCommandsParams struct {
@@ -799,6 +900,7 @@ type EditMessageTextParams struct {
 	ParseMode            models.ParseMode           `json:"parse_mode,omitempty"`
 	Entities             []models.MessageEntity     `json:"entities,omitempty"`
 	LinkPreviewOptions   *models.LinkPreviewOptions `json:"link_preview_options,omitempty"`
+	RichMessage          *models.InputRichMessage   `json:"rich_message,omitempty"`
 	ReplyMarkup          models.ReplyMarkup         `json:"reply_markup,omitempty"`
 }
 
@@ -810,7 +912,7 @@ type EditMessageCaptionParams struct {
 	Caption               string                 `json:"caption,omitempty"`
 	ParseMode             models.ParseMode       `json:"parse_mode,omitempty"`
 	CaptionEntities       []models.MessageEntity `json:"caption_entities,omitempty"`
-	ShowCaptionAboveMedia bool                   `json:"k,omitempty"`
+	ShowCaptionAboveMedia bool                   `json:"show_caption_above_media,omitempty"`
 	DisableWebPagePreview bool                   `json:"disable_web_page_preview,omitempty"`
 	ReplyMarkup           models.ReplyMarkup     `json:"reply_markup,omitempty"`
 }
@@ -839,6 +941,22 @@ type EditMessageReplyMarkupParams struct {
 	MessageID            int                `json:"message_id,omitempty"`
 	InlineMessageID      string             `json:"inline_message_id,omitempty"`
 	ReplyMarkup          models.ReplyMarkup `json:"reply_markup,omitempty"`
+}
+
+// EditMessageWidgetDataParams https://core.telegram.org/bots/api#editmessagewidgetdata
+type EditMessageWidgetDataParams struct {
+	ChatID          any     `json:"chat_id,omitempty"`
+	MessageID       int     `json:"message_id,omitempty"`
+	InlineMessageID string  `json:"inline_message_id,omitempty"`
+	PublicData      *string `json:"public_data,omitempty"`
+	ChatData        *string `json:"chat_data,omitempty"`
+}
+
+// EditSharedWidgetDataParams https://core.telegram.org/bots/api#editsharedwidgetdata
+type EditSharedWidgetDataParams struct {
+	WidgetID   string `json:"widget_id"`
+	PublicData string `json:"public_data"`
+	CacheTime  int    `json:"cache_time,omitempty"`
 }
 
 type StopPollParams struct {
@@ -874,21 +992,71 @@ type DeleteMessagesParams struct {
 	MessageIDs []int `json:"message_ids"`
 }
 
+// EditEphemeralMessageTextParams https://core.telegram.org/bots/api#editephemeralmessagetext
+type EditEphemeralMessageTextParams struct {
+	ChatID             any                          `json:"chat_id"`
+	ReceiverUserID     int64                        `json:"receiver_user_id"`
+	EphemeralMessageID int                          `json:"ephemeral_message_id"`
+	Text               string                       `json:"text,omitempty"`
+	ParseMode          models.ParseMode             `json:"parse_mode,omitempty"`
+	Entities           []models.MessageEntity       `json:"entities,omitempty"`
+	RichMessage        *models.InputRichMessage     `json:"rich_message,omitempty"`
+	LinkPreviewOptions *models.LinkPreviewOptions   `json:"link_preview_options,omitempty"`
+	ReplyMarkup        *models.InlineKeyboardMarkup `json:"reply_markup,omitempty"`
+}
+
+// EditEphemeralMessageMediaParams https://core.telegram.org/bots/api#editephemeralmessagemedia
+type EditEphemeralMessageMediaParams struct {
+	ChatID             any                          `json:"chat_id"`
+	ReceiverUserID     int64                        `json:"receiver_user_id"`
+	EphemeralMessageID int                          `json:"ephemeral_message_id"`
+	Media              models.InputMedia            `json:"media"`
+	ReplyMarkup        *models.InlineKeyboardMarkup `json:"reply_markup,omitempty"`
+}
+
+// EditEphemeralMessageCaptionParams https://core.telegram.org/bots/api#editephemeralmessagecaption
+type EditEphemeralMessageCaptionParams struct {
+	ChatID                any                          `json:"chat_id"`
+	ReceiverUserID        int64                        `json:"receiver_user_id"`
+	EphemeralMessageID    int                          `json:"ephemeral_message_id"`
+	Caption               string                       `json:"caption,omitempty"`
+	ParseMode             models.ParseMode             `json:"parse_mode,omitempty"`
+	CaptionEntities       []models.MessageEntity       `json:"caption_entities,omitempty"`
+	ShowCaptionAboveMedia bool                         `json:"show_caption_above_media,omitempty"`
+	ReplyMarkup           *models.InlineKeyboardMarkup `json:"reply_markup,omitempty"`
+}
+
+// EditEphemeralMessageReplyMarkupParams https://core.telegram.org/bots/api#editephemeralmessagereplymarkup
+type EditEphemeralMessageReplyMarkupParams struct {
+	ChatID             any                          `json:"chat_id"`
+	ReceiverUserID     int64                        `json:"receiver_user_id"`
+	EphemeralMessageID int                          `json:"ephemeral_message_id"`
+	ReplyMarkup        *models.InlineKeyboardMarkup `json:"reply_markup,omitempty"`
+}
+
+// DeleteEphemeralMessageParams https://core.telegram.org/bots/api#deleteephemeralmessage
+type DeleteEphemeralMessageParams struct {
+	ChatID             any   `json:"chat_id"`
+	ReceiverUserID     int64 `json:"receiver_user_id"`
+	EphemeralMessageID int   `json:"ephemeral_message_id"`
+}
+
 // SendStickerParams https://core.telegram.org/bots/api#sendsticker
 type SendStickerParams struct {
-	BusinessConnectionID    string                          `json:"business_connection_id,omitempty"`
-	ChatID                  any                             `json:"chat_id"`
-	MessageThreadID         int                             `json:"message_thread_id,omitempty"`
-	DirectMessagesTopicID   int                             `json:"direct_messages_topic_id,omitempty"`
-	Sticker                 models.InputFile                `json:"sticker"`
-	Emoji                   string                          `json:"emoji,omitempty"`
-	DisableNotification     bool                            `json:"disable_notification,omitempty"`
-	ProtectContent          bool                            `json:"protect_content,omitempty"`
-	AllowPaidBroadcast      bool                            `json:"allow_paid_broadcast,omitempty"`
-	MessageEffectID         string                          `json:"message_effect_id,omitempty"`
-	SuggestedPostParameters *models.SuggestedPostParameters `json:"suggested_post_parameters,omitempty"`
-	ReplyParameters         *models.ReplyParameters         `json:"reply_parameters,omitempty"`
-	ReplyMarkup             models.ReplyMarkup              `json:"reply_markup,omitempty"`
+	BusinessConnectionID       string                             `json:"business_connection_id,omitempty"`
+	ChatID                     any                                `json:"chat_id,omitempty"`
+	MessageThreadID            int                                `json:"message_thread_id,omitempty"`
+	DirectMessagesTopicID      int                                `json:"direct_messages_topic_id,omitempty"`
+	EphemeralMessageParameters *models.EphemeralMessageParameters `json:"ephemeral_message_parameters,omitempty"`
+	Sticker                    models.InputFile                   `json:"sticker"`
+	Emoji                      string                             `json:"emoji,omitempty"`
+	DisableNotification        bool                               `json:"disable_notification,omitempty"`
+	ProtectContent             bool                               `json:"protect_content,omitempty"`
+	AllowPaidBroadcast         bool                               `json:"allow_paid_broadcast,omitempty"`
+	MessageEffectID            string                             `json:"message_effect_id,omitempty"`
+	SuggestedPostParameters    *models.SuggestedPostParameters    `json:"suggested_post_parameters,omitempty"`
+	ReplyParameters            *models.ReplyParameters            `json:"reply_parameters,omitempty"`
+	ReplyMarkup                models.ReplyMarkup                 `json:"reply_markup,omitempty"`
 }
 
 type GetStickerSetParams struct {
@@ -979,6 +1147,27 @@ type AnswerInlineQueryParams struct {
 	IsPersonal    bool                             `json:"is_personal,omitempty"`
 	NextOffset    string                           `json:"next_offset,omitempty"`
 	Button        *models.InlineQueryResultsButton `json:"button,omitempty"`
+	// DisableCache sends cache_time 0. A zero CacheTime is omitted, and Telegram
+	// then caches results for 300 seconds. When set, the flag overrides CacheTime.
+	DisableCache bool `json:"-"`
+}
+
+// MarshalJSON encodes the params as the struct does. DisableCache forces
+// cache_time to 0, including when CacheTime is non-zero. The alias keeps this
+// method from calling itself.
+func (p AnswerInlineQueryParams) MarshalJSON() ([]byte, error) {
+	type alias AnswerInlineQueryParams
+	data, err := json.Marshal(alias(p))
+	if err != nil || !p.DisableCache {
+		return data, err
+	}
+
+	var obj map[string]json.RawMessage
+	if err := json.Unmarshal(data, &obj); err != nil {
+		return nil, err
+	}
+	obj["cache_time"] = json.RawMessage("0")
+	return json.Marshal(obj)
 }
 
 type AnswerWebAppQueryParams struct {
@@ -1135,14 +1324,18 @@ type SendGiftParams struct {
 
 // VerifyUserParams https://core.telegram.org/bots/api#verifyuser
 type VerifyUserParams struct {
-	UserID            int64  `json:"user_id"`
-	CustomDescription string `json:"custom_description,omitempty"`
+	UserID                     int64                  `json:"user_id"`
+	CustomDescription          string                 `json:"custom_description,omitempty"`
+	CustomDescriptionParseMode models.ParseMode       `json:"custom_description_parse_mode,omitempty"`
+	CustomDescriptionEntities  []models.MessageEntity `json:"custom_description_entities,omitempty"`
 }
 
 // VerifyChatParams https://core.telegram.org/bots/api#verifychat
 type VerifyChatParams struct {
-	ChatID            any    `json:"chat_id"`
-	CustomDescription string `json:"custom_description,omitempty"`
+	ChatID                     any                    `json:"chat_id"`
+	CustomDescription          string                 `json:"custom_description,omitempty"`
+	CustomDescriptionParseMode models.ParseMode       `json:"custom_description_parse_mode,omitempty"`
+	CustomDescriptionEntities  []models.MessageEntity `json:"custom_description_entities,omitempty"`
 }
 
 // RemoveUserVerificationParams https://core.telegram.org/bots/api#removeuserverification
@@ -1233,6 +1426,11 @@ type GetBusinessAccountGiftsParams struct {
 	Limit                       int    `json:"limit,omitempty"`
 }
 
+// GetUniqueGiftParams https://core.telegram.org/bots/api#getuniquegift
+type GetUniqueGiftParams struct {
+	Name string `json:"name"`
+}
+
 // ConvertGiftToStarsParams https://core.telegram.org/bots/api#convertgifttostars
 type ConvertGiftToStarsParams struct {
 	BusinessConnectionID string `json:"business_connection_id"`
@@ -1253,6 +1451,12 @@ type TransferGiftParams struct {
 	OwnedGiftID          string `json:"owned_gift_id"`
 	NewOwnerChatID       int64  `json:"new_owner_chat_id"`
 	StarCount            int    `json:"star_count"`
+}
+
+// DeleteBusinessAccountGiftParams https://core.telegram.org/bots/api#deletebusinessaccountgift
+type DeleteBusinessAccountGiftParams struct {
+	BusinessConnectionID string `json:"business_connection_id"`
+	OwnedGiftID          string `json:"owned_gift_id"`
 }
 
 // PostStoryParams https://core.telegram.org/bots/api#poststory
@@ -1318,6 +1522,35 @@ type SendMessageDraftParams struct {
 	Text                 string                 `json:"text"`
 	ParseMode            models.ParseMode       `json:"parse_mode,omitempty"`
 	Entities             []models.MessageEntity `json:"entities,omitempty"`
+	CanStop              bool                   `json:"can_stop,omitempty"`
+	KeepOnStop           bool                   `json:"keep_on_stop,omitempty"`
+}
+
+// SendRichMessageParams https://core.telegram.org/bots/api#sendrichmessage
+type SendRichMessageParams struct {
+	BusinessConnectionID       string                             `json:"business_connection_id,omitempty"`
+	ChatID                     any                                `json:"chat_id,omitempty"`
+	MessageThreadID            int                                `json:"message_thread_id,omitempty"`
+	DirectMessagesTopicID      int                                `json:"direct_messages_topic_id,omitempty"`
+	EphemeralMessageParameters *models.EphemeralMessageParameters `json:"ephemeral_message_parameters,omitempty"`
+	RichMessage                models.InputRichMessage            `json:"rich_message"`
+	DisableNotification        bool                               `json:"disable_notification,omitempty"`
+	ProtectContent             bool                               `json:"protect_content,omitempty"`
+	AllowPaidBroadcast         bool                               `json:"allow_paid_broadcast,omitempty"`
+	MessageEffectID            string                             `json:"message_effect_id,omitempty"`
+	SuggestedPostParameters    *models.SuggestedPostParameters    `json:"suggested_post_parameters,omitempty"`
+	ReplyParameters            *models.ReplyParameters            `json:"reply_parameters,omitempty"`
+	ReplyMarkup                models.ReplyMarkup                 `json:"reply_markup,omitempty"`
+}
+
+// SendRichMessageDraftParams https://core.telegram.org/bots/api#sendrichmessagedraft
+type SendRichMessageDraftParams struct {
+	ChatID          any                     `json:"chat_id"`
+	MessageThreadID int                     `json:"message_thread_id,omitempty"`
+	DraftID         int                     `json:"draft_id"`
+	RichMessage     models.InputRichMessage `json:"rich_message"`
+	CanStop         bool                    `json:"can_stop,omitempty"`
+	KeepOnStop      bool                    `json:"keep_on_stop,omitempty"`
 }
 
 // RepostStoryParams https://core.telegram.org/bots/api#repoststory
@@ -1381,24 +1614,25 @@ type DeleteMessageReactionParams struct {
 }
 
 type SendLivePhotoParams struct {
-	BusinessConnectionID    string                          `json:"business_connection_id,omitempty"`
-	ChatID                  any                             `json:"chat_id"`
-	MessageThreadID         int                             `json:"message_thread_id,omitempty"`
-	DirectMessagesTopicID   int                             `json:"direct_messages_topic_id,omitempty"`
-	LivePhoto               models.InputFile                `json:"live_photo"`
-	Photo                   models.InputFile                `json:"photo"`
-	Caption                 string                          `json:"caption,omitempty"`
-	ParseMode               models.ParseMode                `json:"parse_mode,omitempty"`
-	CaptionEntities         []models.MessageEntity          `json:"caption_entities,omitempty"`
-	ShowCaptionAboveMedia   bool                            `json:"show_caption_above_media,omitempty"`
-	HasSpoiler              bool                            `json:"has_spoiler,omitempty"`
-	DisableNotification     bool                            `json:"disable_notification,omitempty"`
-	ProtectContent          bool                            `json:"protect_content,omitempty"`
-	AllowPaidBroadcast      bool                            `json:"allow_paid_broadcast,omitempty"`
-	MessageEffectID         string                          `json:"message_effect_id,omitempty"`
-	SuggestedPostParameters *models.SuggestedPostParameters `json:"suggested_post_parameters,omitempty"`
-	ReplyParameters         *models.ReplyParameters         `json:"reply_parameters,omitempty"`
-	ReplyMarkup             models.ReplyMarkup              `json:"reply_markup,omitempty"`
+	BusinessConnectionID       string                             `json:"business_connection_id,omitempty"`
+	ChatID                     any                                `json:"chat_id,omitempty"`
+	MessageThreadID            int                                `json:"message_thread_id,omitempty"`
+	DirectMessagesTopicID      int                                `json:"direct_messages_topic_id,omitempty"`
+	EphemeralMessageParameters *models.EphemeralMessageParameters `json:"ephemeral_message_parameters,omitempty"`
+	LivePhoto                  models.InputFile                   `json:"live_photo"`
+	Photo                      models.InputFile                   `json:"photo"`
+	Caption                    string                             `json:"caption,omitempty"`
+	ParseMode                  models.ParseMode                   `json:"parse_mode,omitempty"`
+	CaptionEntities            []models.MessageEntity             `json:"caption_entities,omitempty"`
+	ShowCaptionAboveMedia      bool                               `json:"show_caption_above_media,omitempty"`
+	HasSpoiler                 bool                               `json:"has_spoiler,omitempty"`
+	DisableNotification        bool                               `json:"disable_notification,omitempty"`
+	ProtectContent             bool                               `json:"protect_content,omitempty"`
+	AllowPaidBroadcast         bool                               `json:"allow_paid_broadcast,omitempty"`
+	MessageEffectID            string                             `json:"message_effect_id,omitempty"`
+	SuggestedPostParameters    *models.SuggestedPostParameters    `json:"suggested_post_parameters,omitempty"`
+	ReplyParameters            *models.ReplyParameters            `json:"reply_parameters,omitempty"`
+	ReplyMarkup                models.ReplyMarkup                 `json:"reply_markup,omitempty"`
 }
 
 type GetManagedBotAccessSettingsParams struct {

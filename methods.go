@@ -30,10 +30,38 @@ func (b *Bot) DeleteWebhook(ctx context.Context, params *DeleteWebhookParams) (b
 }
 
 // GetMe https://core.telegram.org/bots/api#getme
-func (b *Bot) GetMe(ctx context.Context) (*models.User, error) {
-	result := &models.User{}
+// GetMe also records the bot's usernames when the returned bot is the one the
+// token belongs to, so a MatchTypeCommand or MatchTypeCommandStartOnly handler
+// for start also matches /start@bot_username.
+func (b *Bot) GetMe(ctx context.Context) (*models.BotFullInfo, error) {
+	result := &models.BotFullInfo{}
 	err := b.rawRequest(ctx, "getMe", nil, result)
+	if err == nil {
+		b.setUsernames(result)
+	}
 	return result, err
+}
+
+// GetMeLegacy returns the result of GetMe in the previous User format.
+//
+// Deprecated: Use GetMe.
+func (b *Bot) GetMeLegacy(ctx context.Context) (*models.User, error) {
+	me, err := b.GetMe(ctx)
+	return &models.User{
+		ID:                         me.ID,
+		IsBot:                      me.IsBot,
+		FirstName:                  me.FirstName,
+		Username:                   me.Username,
+		CanJoinGroups:              me.CanJoinGroups,
+		CanReadAllGroupMessages:    me.CanReadAllGroupMessages,
+		SupportInlineQueries:       me.SupportsInlineQueries,
+		CanConnectToBusiness:       me.CanConnectToBusiness,
+		HasTopicsEnabled:           me.HasTopicsEnabled,
+		AllowsUsersToCreateTopics:  me.AllowsUsersToCreateTopics,
+		CanManageBots:              me.CanManageBots,
+		SupportsJoinRequestQueries: me.SupportsJoinRequestQueries,
+		SupportsGuestQueries:       me.SupportsGuestQueries,
+	}, err
 }
 
 // Logout https://core.telegram.org/bots/api#logout
@@ -131,6 +159,20 @@ func (b *Bot) SendVoice(ctx context.Context, params *SendVoiceParams) (*models.M
 func (b *Bot) SendVideoNote(ctx context.Context, params *SendVideoNoteParams) (*models.Message, error) {
 	result := &models.Message{}
 	err := b.rawRequest(ctx, "sendVideoNote", params, result)
+	return result, err
+}
+
+// SendWidget https://core.telegram.org/bots/api#sendwidget
+func (b *Bot) SendWidget(ctx context.Context, params *SendWidgetParams) (*models.Message, error) {
+	result := &models.Message{}
+	err := b.rawRequest(ctx, "sendWidget", params, result)
+	return result, err
+}
+
+// SendSharedWidget https://core.telegram.org/bots/api#sendsharedwidget
+func (b *Bot) SendSharedWidget(ctx context.Context, params *SendSharedWidgetParams) (*models.Message, error) {
+	result := &models.Message{}
+	err := b.rawRequest(ctx, "sendSharedWidget", params, result)
 	return result, err
 }
 
@@ -347,6 +389,20 @@ func (b *Bot) DeclineChatJoinRequest(ctx context.Context, params *DeclineChatJoi
 	return result, err
 }
 
+// AnswerChatJoinRequestQuery https://core.telegram.org/bots/api#answerchatjoinrequestquery
+func (b *Bot) AnswerChatJoinRequestQuery(ctx context.Context, params *AnswerChatJoinRequestQueryParams) (bool, error) {
+	var result bool
+	err := b.rawRequest(ctx, "answerChatJoinRequestQuery", params, &result)
+	return result, err
+}
+
+// SendChatJoinRequestWebApp https://core.telegram.org/bots/api#sendchatjoinrequestwebapp
+func (b *Bot) SendChatJoinRequestWebApp(ctx context.Context, params *SendChatJoinRequestWebAppParams) (bool, error) {
+	var result bool
+	err := b.rawRequest(ctx, "sendChatJoinRequestWebApp", params, &result)
+	return result, err
+}
+
 // SetChatPhoto https://core.telegram.org/bots/api#setchatphoto
 func (b *Bot) SetChatPhoto(ctx context.Context, params *SetChatPhotoParams) (bool, error) {
 	var result bool
@@ -407,6 +463,13 @@ func (b *Bot) LeaveChat(ctx context.Context, params *LeaveChatParams) (bool, err
 func (b *Bot) GetChat(ctx context.Context, params *GetChatParams) (*models.ChatFullInfo, error) {
 	var result *models.ChatFullInfo
 	err := b.rawRequest(ctx, "getChat", params, &result)
+	return result, err
+}
+
+// GetChatShareThemeBackdrops https://core.telegram.org/bots/api#getchatsharethemebackdrops
+func (b *Bot) GetChatShareThemeBackdrops(ctx context.Context) (*models.ChatShareThemeBackdrops, error) {
+	result := &models.ChatShareThemeBackdrops{}
+	err := b.rawRequest(ctx, "getChatShareThemeBackdrops", nil, result)
 	return result, err
 }
 
@@ -543,6 +606,13 @@ func (b *Bot) AnswerCallbackQuery(ctx context.Context, params *AnswerCallbackQue
 	return result, err
 }
 
+// AnswerWidgetQuery https://core.telegram.org/bots/api#answerwidgetquery
+func (b *Bot) AnswerWidgetQuery(ctx context.Context, params *AnswerWidgetQueryParams) (bool, error) {
+	var result bool
+	err := b.rawRequest(ctx, "answerWidgetQuery", params, &result)
+	return result, err
+}
+
 // GetUserChatBoosts https://core.telegram.org/bots/api#getuserchatboosts
 func (b *Bot) GetUserChatBoosts(ctx context.Context, params *GetUserChatBoostsParams) (*models.UserChatBoosts, error) {
 	result := &models.UserChatBoosts{}
@@ -554,6 +624,13 @@ func (b *Bot) GetUserChatBoosts(ctx context.Context, params *GetUserChatBoostsPa
 func (b *Bot) GetBusinessConnection(ctx context.Context, params *GetBusinessConnectionParams) (*models.BusinessConnection, error) {
 	result := &models.BusinessConnection{}
 	err := b.rawRequest(ctx, "getBusinessConnection", params, &result)
+	return result, err
+}
+
+// SetMySettings https://core.telegram.org/bots/api#setmysettings
+func (b *Bot) SetMySettings(ctx context.Context, params *SetMySettingsParams) (bool, error) {
+	var result bool
+	err := b.rawRequest(ctx, "setMySettings", params, &result)
 	return result, err
 }
 
@@ -644,7 +721,7 @@ func (b *Bot) SetMyDefaultAdministratorRights(ctx context.Context, params *SetMy
 // GetMyDefaultAdministratorRights https://core.telegram.org/bots/api#getmydefaultadministratorrights
 func (b *Bot) GetMyDefaultAdministratorRights(ctx context.Context, params *GetMyDefaultAdministratorRightsParams) (*models.ChatAdministratorRights, error) {
 	result := &models.ChatAdministratorRights{}
-	err := b.rawRequest(ctx, "setMyDefaultAdministratorRights", params, &result)
+	err := b.rawRequest(ctx, "getMyDefaultAdministratorRights", params, &result)
 	return result, err
 }
 
@@ -671,6 +748,20 @@ func (b *Bot) EditMessageChecklist(ctx context.Context, params *EditMessageCheck
 // EditMessageReplyMarkup https://core.telegram.org/bots/api#editmessagereplymarkup
 func (b *Bot) EditMessageReplyMarkup(ctx context.Context, params *EditMessageReplyMarkupParams) (*models.Message, error) {
 	return b.editMethodRequest(ctx, "editMessageReplyMarkup", params)
+}
+
+// EditMessageWidgetData https://core.telegram.org/bots/api#editmessagewidgetdata
+func (b *Bot) EditMessageWidgetData(ctx context.Context, params *EditMessageWidgetDataParams) (bool, error) {
+	var result bool
+	err := b.rawRequest(ctx, "editMessageWidgetData", params, &result)
+	return result, err
+}
+
+// EditSharedWidgetData https://core.telegram.org/bots/api#editsharedwidgetdata
+func (b *Bot) EditSharedWidgetData(ctx context.Context, params *EditSharedWidgetDataParams) (bool, error) {
+	var result bool
+	err := b.rawRequest(ctx, "editSharedWidgetData", params, &result)
+	return result, err
 }
 
 // StopPoll https://core.telegram.org/bots/api#stoppoll
@@ -705,6 +796,41 @@ func (b *Bot) DeleteMessage(ctx context.Context, params *DeleteMessageParams) (b
 func (b *Bot) DeleteMessages(ctx context.Context, params *DeleteMessagesParams) (bool, error) {
 	var result bool
 	err := b.rawRequest(ctx, "deleteMessages", params, &result)
+	return result, err
+}
+
+// EditEphemeralMessageText https://core.telegram.org/bots/api#editephemeralmessagetext
+func (b *Bot) EditEphemeralMessageText(ctx context.Context, params *EditEphemeralMessageTextParams) (bool, error) {
+	var result bool
+	err := b.rawRequest(ctx, "editEphemeralMessageText", params, &result)
+	return result, err
+}
+
+// EditEphemeralMessageMedia https://core.telegram.org/bots/api#editephemeralmessagemedia
+func (b *Bot) EditEphemeralMessageMedia(ctx context.Context, params *EditEphemeralMessageMediaParams) (bool, error) {
+	var result bool
+	err := b.rawRequest(ctx, "editEphemeralMessageMedia", params, &result)
+	return result, err
+}
+
+// EditEphemeralMessageCaption https://core.telegram.org/bots/api#editephemeralmessagecaption
+func (b *Bot) EditEphemeralMessageCaption(ctx context.Context, params *EditEphemeralMessageCaptionParams) (bool, error) {
+	var result bool
+	err := b.rawRequest(ctx, "editEphemeralMessageCaption", params, &result)
+	return result, err
+}
+
+// EditEphemeralMessageReplyMarkup https://core.telegram.org/bots/api#editephemeralmessagereplymarkup
+func (b *Bot) EditEphemeralMessageReplyMarkup(ctx context.Context, params *EditEphemeralMessageReplyMarkupParams) (bool, error) {
+	var result bool
+	err := b.rawRequest(ctx, "editEphemeralMessageReplyMarkup", params, &result)
+	return result, err
+}
+
+// DeleteEphemeralMessage https://core.telegram.org/bots/api#deleteephemeralmessage
+func (b *Bot) DeleteEphemeralMessage(ctx context.Context, params *DeleteEphemeralMessageParams) (bool, error) {
+	var result bool
+	err := b.rawRequest(ctx, "deleteEphemeralMessage", params, &result)
 	return result, err
 }
 
@@ -1044,6 +1170,13 @@ func (b *Bot) GetBusinessAccountGifts(ctx context.Context, params *GetBusinessAc
 	return result, err
 }
 
+// GetUniqueGift https://core.telegram.org/bots/api#getuniquegift
+func (b *Bot) GetUniqueGift(ctx context.Context, params *GetUniqueGiftParams) (*models.UniqueGift, error) {
+	result := &models.UniqueGift{}
+	err := b.rawRequest(ctx, "getUniqueGift", params, result)
+	return result, err
+}
+
 // ConvertGiftToStars https://core.telegram.org/bots/api#convertgifttostars
 func (b *Bot) ConvertGiftToStars(ctx context.Context, params *ConvertGiftToStarsParams) (bool, error) {
 	var result bool
@@ -1062,6 +1195,13 @@ func (b *Bot) UpgradeGift(ctx context.Context, params *UpgradeGiftParams) (bool,
 func (b *Bot) TransferGift(ctx context.Context, params *TransferGiftParams) (bool, error) {
 	var result bool
 	err := b.rawRequest(ctx, "transferGift", params, &result)
+	return result, err
+}
+
+// DeleteBusinessAccountGift https://core.telegram.org/bots/api#deletebusinessaccountgift
+func (b *Bot) DeleteBusinessAccountGift(ctx context.Context, params *DeleteBusinessAccountGiftParams) (bool, error) {
+	var result bool
+	err := b.rawRequest(ctx, "deleteBusinessAccountGift", params, &result)
 	return result, err
 }
 
@@ -1111,6 +1251,20 @@ func (b *Bot) GetChatGifts(ctx context.Context, params *GetChatGiftsParams) (*mo
 func (b *Bot) SendMessageDraft(ctx context.Context, params *SendMessageDraftParams) (bool, error) {
 	var result bool
 	err := b.rawRequest(ctx, "sendMessageDraft", params, &result)
+	return result, err
+}
+
+// SendRichMessage https://core.telegram.org/bots/api#sendrichmessage
+func (b *Bot) SendRichMessage(ctx context.Context, params *SendRichMessageParams) (*models.Message, error) {
+	result := &models.Message{}
+	err := b.rawRequest(ctx, "sendRichMessage", params, result)
+	return result, err
+}
+
+// SendRichMessageDraft https://core.telegram.org/bots/api#sendrichmessagedraft
+func (b *Bot) SendRichMessageDraft(ctx context.Context, params *SendRichMessageDraftParams) (bool, error) {
+	var result bool
+	err := b.rawRequest(ctx, "sendRichMessageDraft", params, &result)
 	return result, err
 }
 

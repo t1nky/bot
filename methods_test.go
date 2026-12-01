@@ -3,9 +3,12 @@ package bot
 import (
 	"bytes"
 	"context"
+	"encoding/json"
 	"fmt"
 	"io"
+	"mime/multipart"
 	"net/http"
+	"strings"
 	"testing"
 
 	"github.com/go-telegram/bot/models"
@@ -13,17 +16,61 @@ import (
 
 type httpClient struct {
 	resp      string
+	reqPath   string
 	reqFields map[string]string
+	reqFiles  map[string]string // multipart file parts by name, with expected content
+	absent    []string
+	present   []string
+	emptyBody bool
 	t         *testing.T
 }
 
 func (c *httpClient) Do(req *http.Request) (*http.Response, error) {
+	if c.reqPath != "" && req.URL.Path != c.reqPath {
+		return nil, fmt.Errorf("invalid request path %q, expect %q", req.URL.Path, c.reqPath)
+	}
+	if c.emptyBody {
+		if req.ContentLength != 0 || req.Header.Get("Content-Type") != "" {
+			c.t.Errorf("expected empty body, content-type %q length %d", req.Header.Get("Content-Type"), req.ContentLength)
+			return nil, fmt.Errorf("expected empty body")
+		}
+	}
 	if c.reqFields != nil {
 		for k, v := range c.reqFields {
 			if v != req.FormValue(k) {
 				c.t.Errorf("invalid field %q value %q, expect %q", k, req.FormValue(k), v)
 				return nil, fmt.Errorf("invalid field %q value %q, expect %q", k, req.FormValue(k), v)
 			}
+		}
+	}
+	if len(c.absent) > 0 || len(c.present) > 0 {
+		if err := req.ParseMultipartForm(32 << 20); err != nil {
+			c.t.Errorf("parse form: %v", err)
+			return nil, fmt.Errorf("parse form: %w", err)
+		}
+		for _, name := range c.absent {
+			if _, ok := req.MultipartForm.Value[name]; ok {
+				c.t.Errorf("field %q must be absent, got %q", name, req.MultipartForm.Value[name])
+				return nil, fmt.Errorf("field %q must be absent", name)
+			}
+		}
+		for _, name := range c.present {
+			if _, ok := req.MultipartForm.Value[name]; !ok {
+				c.t.Errorf("field %q must be present", name)
+				return nil, fmt.Errorf("field %q must be present", name)
+			}
+		}
+	}
+	for k, v := range c.reqFiles {
+		f, _, err := req.FormFile(k)
+		if err != nil {
+			c.t.Errorf("missing file %q: %v", k, err)
+			return nil, fmt.Errorf("missing file %q: %w", k, err)
+		}
+		data, _ := io.ReadAll(f)
+		if string(data) != v {
+			c.t.Errorf("invalid file %q content %q, expect %q", k, data, v)
+			return nil, fmt.Errorf("invalid file %q content %q, expect %q", k, data, v)
 		}
 	}
 
@@ -97,11 +144,14 @@ func TestBot_Methods(t *testing.T) {
 	})
 
 	t.Run("GetMe", func(t *testing.T) {
-		c := &httpClient{t: t, resp: `{"username":"foo"}`}
+		c := &httpClient{t: t, resp: `{"id":1,"is_bot":true,"first_name":"Bot","username":"foo","supports_inline_queries":true,"has_topic_sidebar":true}`}
 		b := &Bot{client: c}
 		resp, err := b.GetMe(context.Background())
 		assertNoErr(t, err)
 		assertEqualString(t, resp.Username, "foo")
+		if !resp.SupportsInlineQueries || !resp.HasTopicSidebar {
+			t.Fatalf("%+v", resp)
+		}
 	})
 
 	t.Run("Logout", func(t *testing.T) {
@@ -410,11 +460,13 @@ func TestBot_Methods(t *testing.T) {
 
 	t.Run("PromoteChatMember", func(t *testing.T) {
 		c := &httpClient{t: t, resp: `true`, reqFields: map[string]string{
-			"chat_id": "123",
+			"chat_id":                   "123",
+			"can_send_welcome_messages": "true",
 		}}
 		b := &Bot{client: c}
 		resp, err := b.PromoteChatMember(context.Background(), &PromoteChatMemberParams{
-			ChatID: 123,
+			ChatID:                 123,
+			CanSendWelcomeMessages: true,
 		})
 		assertNoErr(t, err)
 		assertTrue(t, resp)
@@ -535,6 +587,53 @@ func TestBot_Methods(t *testing.T) {
 		b := &Bot{client: c}
 		resp, err := b.DeclineChatJoinRequest(context.Background(), &DeclineChatJoinRequestParams{
 			ChatID: 123,
+		})
+		assertNoErr(t, err)
+		assertTrue(t, resp)
+	})
+
+	t.Run("AnswerChatJoinRequestQuery", func(t *testing.T) {
+		for _, tc := range []struct {
+			result models.ChatJoinRequestQueryResult
+			want   string
+		}{
+			{models.ChatJoinRequestQueryResultApprove, "approve"},
+			{models.ChatJoinRequestQueryResultDecline, "decline"},
+			{models.ChatJoinRequestQueryResultQueue, "queue"},
+		} {
+			c := &httpClient{
+				t:       t,
+				resp:    `true`,
+				reqPath: "/bot/answerChatJoinRequestQuery",
+				reqFields: map[string]string{
+					"chat_join_request_query_id": "q1",
+					"result":                     tc.want,
+				},
+			}
+			b := &Bot{client: c}
+			resp, err := b.AnswerChatJoinRequestQuery(context.Background(), &AnswerChatJoinRequestQueryParams{
+				ChatJoinRequestQueryID: "q1",
+				Result:                 tc.result,
+			})
+			assertNoErr(t, err)
+			assertTrue(t, resp)
+		}
+	})
+
+	t.Run("SendChatJoinRequestWebApp", func(t *testing.T) {
+		c := &httpClient{
+			t:       t,
+			resp:    `true`,
+			reqPath: "/bot/sendChatJoinRequestWebApp",
+			reqFields: map[string]string{
+				"chat_join_request_query_id": "q1",
+				"web_app_url":                "https://example.com/app",
+			},
+		}
+		b := &Bot{client: c}
+		resp, err := b.SendChatJoinRequestWebApp(context.Background(), &SendChatJoinRequestWebAppParams{
+			ChatJoinRequestQueryID: "q1",
+			WebAppURL:              "https://example.com/app",
 		})
 		assertNoErr(t, err)
 		assertTrue(t, resp)
@@ -1007,9 +1106,14 @@ func TestBot_Methods(t *testing.T) {
 	})
 
 	t.Run("GetMyDefaultAdministratorRights", func(t *testing.T) {
-		c := &httpClient{t: t, resp: `{"can_edit_messages":true}`, reqFields: map[string]string{
-			"for_channels": "true",
-		}}
+		c := &httpClient{
+			t:       t,
+			resp:    `{"can_edit_messages":true}`,
+			reqPath: "/bot/getMyDefaultAdministratorRights",
+			reqFields: map[string]string{
+				"for_channels": "true",
+			},
+		}
 		b := &Bot{client: c}
 		resp, err := b.GetMyDefaultAdministratorRights(context.Background(), &GetMyDefaultAdministratorRightsParams{
 			ForChannels: true,
@@ -1388,4 +1492,671 @@ func TestBot_Methods(t *testing.T) {
 		assertEqualInt(t, 42, resp[0].Score)
 	})
 
+}
+
+func TestBot_RichMessageMethods(t *testing.T) {
+	t.Parallel()
+
+	t.Run("SendRichMessage", func(t *testing.T) {
+		c := &httpClient{t: t, resp: `{"message_id":7,"date":1,"chat":{"id":123,"type":"private"}}`, reqFields: map[string]string{
+			"chat_id":      "123",
+			"rich_message": `{"html":"hello"}`,
+		}}
+		b := &Bot{client: c}
+		resp, err := b.SendRichMessage(context.Background(), &SendRichMessageParams{
+			ChatID:      123,
+			RichMessage: models.InputRichMessage{HTML: "hello"},
+		})
+		assertNoErr(t, err)
+		assertEqualInt(t, 7, resp.ID)
+	})
+
+	t.Run("SendRichMessageDraft", func(t *testing.T) {
+		c := &httpClient{t: t, resp: `true`, reqFields: map[string]string{
+			"chat_id":      "123",
+			"draft_id":     "1",
+			"rich_message": `{"html":"hello"}`,
+		}}
+		b := &Bot{client: c}
+		resp, err := b.SendRichMessageDraft(context.Background(), &SendRichMessageDraftParams{
+			ChatID:      123,
+			DraftID:     1,
+			RichMessage: models.InputRichMessage{HTML: "hello"},
+		})
+		assertNoErr(t, err)
+		assertTrue(t, resp)
+	})
+
+	t.Run("SendRichMessageRejectsLegacyExpandableQuoteText", func(t *testing.T) {
+		b := &Bot{client: getUpdatesClientFunc(func(*http.Request) (*http.Response, error) {
+			t.Fatal("request made with legacy quotation text")
+			return nil, nil
+		})}
+		_, err := b.SendRichMessage(context.Background(), &SendRichMessageParams{
+			ChatID: 123,
+			RichMessage: models.InputRichMessage{Blocks: []models.InputRichBlock{{
+				Type: models.RichBlockTypeExpandableBlockQuotation,
+				InputRichBlockExpandableBlockQuotation: &models.InputRichBlockExpandableBlockQuotation{
+					Text: models.RichText{PlainText: "legacy quotation"},
+				},
+			}}},
+		})
+		if err == nil || !strings.Contains(err.Error(), "Text is deprecated; use Blocks") {
+			t.Fatalf("got %v, want deprecated Text error", err)
+		}
+	})
+
+	t.Run("SendRichMessageWithAttachment", func(t *testing.T) {
+		c := &httpClient{
+			t:    t,
+			resp: `{"message_id":7,"date":1,"chat":{"id":123,"type":"private"}}`,
+			reqFields: map[string]string{
+				"chat_id":      "123",
+				"rich_message": `{"html":"tg://document?id=doc1","media":[{"id":"doc1","media":{"type":"document","media":"attach://doc1.pdf"}}]}`,
+			},
+			reqFiles: map[string]string{"doc1.pdf": "PDF-BYTES-HERE"},
+		}
+		b := &Bot{client: c}
+		resp, err := b.SendRichMessage(context.Background(), &SendRichMessageParams{
+			ChatID: 123,
+			RichMessage: models.InputRichMessage{
+				HTML: "tg://document?id=doc1",
+				Media: []models.InputRichMessageMedia{
+					{
+						ID: "doc1",
+						Media: &models.InputMediaDocument{
+							Media:           "attach://doc1.pdf",
+							MediaAttachment: strings.NewReader("PDF-BYTES-HERE"),
+						},
+					},
+				},
+			},
+		})
+		assertNoErr(t, err)
+		assertEqualInt(t, 7, resp.ID)
+	})
+}
+
+func TestBot_EphemeralMessageMethods(t *testing.T) {
+	t.Parallel()
+
+	t.Run("EditEphemeralMessageText", func(t *testing.T) {
+		c := &httpClient{t: t, resp: `true`, reqFields: map[string]string{
+			"chat_id":              "123",
+			"receiver_user_id":     "9",
+			"ephemeral_message_id": "5",
+			"text":                 "hi",
+		}}
+		b := &Bot{client: c}
+		resp, err := b.EditEphemeralMessageText(context.Background(), &EditEphemeralMessageTextParams{
+			ChatID:             123,
+			ReceiverUserID:     9,
+			EphemeralMessageID: 5,
+			Text:               "hi",
+		})
+		assertNoErr(t, err)
+		assertTrue(t, resp)
+	})
+
+	t.Run("EditEphemeralMessageCaption", func(t *testing.T) {
+		c := &httpClient{t: t, resp: `true`, reqFields: map[string]string{
+			"chat_id":              "123",
+			"receiver_user_id":     "9",
+			"ephemeral_message_id": "5",
+			"caption":              "cap",
+		}}
+		b := &Bot{client: c}
+		resp, err := b.EditEphemeralMessageCaption(context.Background(), &EditEphemeralMessageCaptionParams{
+			ChatID:             123,
+			ReceiverUserID:     9,
+			EphemeralMessageID: 5,
+			Caption:            "cap",
+		})
+		assertNoErr(t, err)
+		assertTrue(t, resp)
+	})
+
+	t.Run("EditEphemeralMessageReplyMarkup", func(t *testing.T) {
+		c := &httpClient{t: t, resp: `true`, reqFields: map[string]string{
+			"chat_id":              "123",
+			"receiver_user_id":     "9",
+			"ephemeral_message_id": "5",
+		}}
+		b := &Bot{client: c}
+		resp, err := b.EditEphemeralMessageReplyMarkup(context.Background(), &EditEphemeralMessageReplyMarkupParams{
+			ChatID:             123,
+			ReceiverUserID:     9,
+			EphemeralMessageID: 5,
+		})
+		assertNoErr(t, err)
+		assertTrue(t, resp)
+	})
+
+	t.Run("EditEphemeralMessageMedia", func(t *testing.T) {
+		c := &httpClient{t: t, resp: `true`, reqFields: map[string]string{
+			"chat_id":              "123",
+			"receiver_user_id":     "9",
+			"ephemeral_message_id": "5",
+		}}
+		b := &Bot{client: c}
+		resp, err := b.EditEphemeralMessageMedia(context.Background(), &EditEphemeralMessageMediaParams{
+			ChatID:             123,
+			ReceiverUserID:     9,
+			EphemeralMessageID: 5,
+			Media:              &models.InputMediaPhoto{Media: "file_id"},
+		})
+		assertNoErr(t, err)
+		assertTrue(t, resp)
+	})
+
+	t.Run("DeleteEphemeralMessage", func(t *testing.T) {
+		c := &httpClient{t: t, resp: `true`, reqFields: map[string]string{
+			"chat_id":              "123",
+			"receiver_user_id":     "9",
+			"ephemeral_message_id": "5",
+		}}
+		b := &Bot{client: c}
+		resp, err := b.DeleteEphemeralMessage(context.Background(), &DeleteEphemeralMessageParams{
+			ChatID:             123,
+			ReceiverUserID:     9,
+			EphemeralMessageID: 5,
+		})
+		assertNoErr(t, err)
+		assertTrue(t, resp)
+	})
+
+	t.Run("EditEphemeralMessageTextRichMessage", func(t *testing.T) {
+		c := &httpClient{t: t, resp: `true`, reqFields: map[string]string{
+			"chat_id":              "123",
+			"receiver_user_id":     "9",
+			"ephemeral_message_id": "5",
+			"rich_message":         `{"html":"hello"}`,
+		}}
+		b := &Bot{client: c}
+		resp, err := b.EditEphemeralMessageText(context.Background(), &EditEphemeralMessageTextParams{
+			ChatID:             123,
+			ReceiverUserID:     9,
+			EphemeralMessageID: 5,
+			RichMessage:        &models.InputRichMessage{HTML: "hello"},
+		})
+		assertNoErr(t, err)
+		assertTrue(t, resp)
+	})
+
+	t.Run("EditEphemeralMessageCaptionShowCaptionAboveMedia", func(t *testing.T) {
+		c := &httpClient{t: t, resp: `true`, reqFields: map[string]string{
+			"chat_id":                  "123",
+			"receiver_user_id":         "9",
+			"ephemeral_message_id":     "5",
+			"caption":                  "cap",
+			"show_caption_above_media": "true",
+		}}
+		b := &Bot{client: c}
+		resp, err := b.EditEphemeralMessageCaption(context.Background(), &EditEphemeralMessageCaptionParams{
+			ChatID:                123,
+			ReceiverUserID:        9,
+			EphemeralMessageID:    5,
+			Caption:               "cap",
+			ShowCaptionAboveMedia: true,
+		})
+		assertNoErr(t, err)
+		assertTrue(t, resp)
+	})
+
+	// Bot API 10.3 allows uploading new files in editEphemeralMessageMedia; the
+	// attach:// part must reach the form alongside the media JSON.
+	t.Run("EditEphemeralMessageMediaUpload", func(t *testing.T) {
+		c := &httpClient{t: t, resp: `true`, reqFields: map[string]string{
+			"chat_id":              "123",
+			"receiver_user_id":     "9",
+			"ephemeral_message_id": "5",
+			"media":                `{"type":"photo","media":"attach://new.png"}`,
+		}, reqFiles: map[string]string{
+			"new.png": "png bytes",
+		}}
+		b := &Bot{client: c}
+		resp, err := b.EditEphemeralMessageMedia(context.Background(), &EditEphemeralMessageMediaParams{
+			ChatID:             123,
+			ReceiverUserID:     9,
+			EphemeralMessageID: 5,
+			Media:              &models.InputMediaPhoto{Media: "attach://new.png", MediaAttachment: strings.NewReader("png bytes")},
+		})
+		assertNoErr(t, err)
+		assertTrue(t, resp)
+	})
+}
+
+func TestBot_EditMessageCaption_ShowCaptionAboveMedia(t *testing.T) {
+	t.Parallel()
+
+	c := &httpClient{t: t, resp: `{"message_id":1}`, reqFields: map[string]string{
+		"chat_id":                  "123",
+		"message_id":               "5",
+		"caption":                  "cap",
+		"show_caption_above_media": "true",
+	}}
+	b := &Bot{client: c}
+	resp, err := b.EditMessageCaption(context.Background(), &EditMessageCaptionParams{
+		ChatID:                123,
+		MessageID:             5,
+		Caption:               "cap",
+		ShowCaptionAboveMedia: true,
+	})
+	assertNoErr(t, err)
+	assertEqualInt(t, resp.ID, 1)
+}
+
+// TestEditEphemeralMessageTextParams_TextOptional verifies text is omitted when
+// only rich_message is given; text is required only if rich_message isn't specified.
+func TestEditEphemeralMessageTextParams_TextOptional(t *testing.T) {
+	out, err := json.Marshal(&EditEphemeralMessageTextParams{
+		ChatID:             123,
+		ReceiverUserID:     9,
+		EphemeralMessageID: 5,
+		RichMessage:        &models.InputRichMessage{HTML: "hello"},
+	})
+	assertNoErr(t, err)
+	if strings.Contains(string(out), `"text"`) {
+		t.Fatalf("text should be omitted when empty: %s", out)
+	}
+}
+
+func TestBot_EphemeralMessageParameters(t *testing.T) {
+	t.Parallel()
+
+	t.Run("SendMessage", func(t *testing.T) {
+		c := &httpClient{t: t, resp: `{"message_id":7,"date":1,"chat":{"id":123,"type":"private"}}`, reqFields: map[string]string{
+			"chat_id":                      "123",
+			"text":                         "hi",
+			"ephemeral_message_parameters": `{"receiver_user_id":9,"callback_query_id":"q","replace_callback_query_message":true}`,
+		}}
+		b := &Bot{client: c}
+		resp, err := b.SendMessage(context.Background(), &SendMessageParams{
+			ChatID: 123,
+			Text:   "hi",
+			EphemeralMessageParameters: &models.EphemeralMessageParameters{
+				ReceiverUserID:              9,
+				CallbackQueryID:             "q",
+				ReplaceCallbackQueryMessage: true,
+			},
+		})
+		assertNoErr(t, err)
+		assertEqualInt(t, 7, resp.ID)
+	})
+
+	t.Run("SendRichMessage", func(t *testing.T) {
+		c := &httpClient{t: t, resp: `{"message_id":7,"date":1,"chat":{"id":123,"type":"private"}}`, reqFields: map[string]string{
+			"chat_id":                      "123",
+			"rich_message":                 `{"html":"hello"}`,
+			"ephemeral_message_parameters": `{"receiver_user_id":9}`,
+		}}
+		b := &Bot{client: c}
+		resp, err := b.SendRichMessage(context.Background(), &SendRichMessageParams{
+			ChatID:                     123,
+			RichMessage:                models.InputRichMessage{HTML: "hello"},
+			EphemeralMessageParameters: &models.EphemeralMessageParameters{ReceiverUserID: 9},
+		})
+		assertNoErr(t, err)
+		assertEqualInt(t, 7, resp.ID)
+	})
+}
+
+func TestBot_MessageDraftMethods(t *testing.T) {
+	t.Parallel()
+
+	t.Run("SendMessageDraftCanStop", func(t *testing.T) {
+		c := &httpClient{t: t, resp: `true`, reqFields: map[string]string{
+			"chat_id":      "123",
+			"draft_id":     "1",
+			"text":         "partial",
+			"can_stop":     "true",
+			"keep_on_stop": "true",
+		}}
+		b := &Bot{client: c}
+		resp, err := b.SendMessageDraft(context.Background(), &SendMessageDraftParams{
+			ChatID:     123,
+			DraftID:    "1",
+			Text:       "partial",
+			CanStop:    true,
+			KeepOnStop: true,
+		})
+		assertNoErr(t, err)
+		assertTrue(t, resp)
+	})
+
+	t.Run("SendRichMessageDraftCanStop", func(t *testing.T) {
+		c := &httpClient{t: t, resp: `true`, reqFields: map[string]string{
+			"chat_id":      "123",
+			"draft_id":     "1",
+			"rich_message": `{"html":"hello"}`,
+			"can_stop":     "true",
+			"keep_on_stop": "true",
+		}}
+		b := &Bot{client: c}
+		resp, err := b.SendRichMessageDraft(context.Background(), &SendRichMessageDraftParams{
+			ChatID:      123,
+			DraftID:     1,
+			RichMessage: models.InputRichMessage{HTML: "hello"},
+			CanStop:     true,
+			KeepOnStop:  true,
+		})
+		assertNoErr(t, err)
+		assertTrue(t, resp)
+	})
+}
+
+func TestBot_API104(t *testing.T) {
+	t.Parallel()
+
+	t.Run("SendWidget", func(t *testing.T) {
+		c := &httpClient{t: t, resp: `{"message_id":7,"date":1,"chat":{"id":123,"type":"private"}}`, reqFields: map[string]string{
+			"chat_id":       "123",
+			"html":          "<b>x</b>",
+			"allow_queries": "true",
+			"is_shared":     "true",
+		}}
+		b := &Bot{client: c}
+		resp, err := b.SendWidget(context.Background(), &SendWidgetParams{
+			ChatID:       123,
+			HTML:         "<b>x</b>",
+			AllowQueries: true,
+			IsShared:     true,
+		})
+		assertNoErr(t, err)
+		assertEqualInt(t, 7, resp.ID)
+	})
+
+	t.Run("SendSharedWidget", func(t *testing.T) {
+		c := &httpClient{t: t, resp: `{"message_id":8,"date":1,"chat":{"id":123,"type":"private"}}`, reqFields: map[string]string{
+			"chat_id":   "123",
+			"widget_id": "w",
+			"chat_data": "room",
+		}}
+		b := &Bot{client: c}
+		resp, err := b.SendSharedWidget(context.Background(), &SendSharedWidgetParams{
+			ChatID:   123,
+			WidgetID: "w",
+			ChatData: "room",
+		})
+		assertNoErr(t, err)
+		assertEqualInt(t, 8, resp.ID)
+	})
+
+	t.Run("AnswerWidgetQuery", func(t *testing.T) {
+		c := &httpClient{t: t, resp: `true`, reqFields: map[string]string{
+			"widget_query_id": "q",
+			"data":            "ok",
+		}}
+		b := &Bot{client: c}
+		resp, err := b.AnswerWidgetQuery(context.Background(), &AnswerWidgetQueryParams{
+			WidgetQueryID: "q",
+			Data:          "ok",
+		})
+		assertNoErr(t, err)
+		assertTrue(t, resp)
+	})
+
+	t.Run("EditMessageWidgetDataOmitsNil", func(t *testing.T) {
+		c := &httpClient{t: t, resp: `true`, reqFields: map[string]string{
+			"inline_message_id": "im",
+		}, absent: []string{"public_data", "chat_data", "chat_id"}}
+		b := &Bot{client: c}
+		resp, err := b.EditMessageWidgetData(context.Background(), &EditMessageWidgetDataParams{
+			InlineMessageID: "im",
+		})
+		assertNoErr(t, err)
+		assertTrue(t, resp)
+	})
+
+	t.Run("EditMessageWidgetDataPreservesEscapedCharacters", func(t *testing.T) {
+		public := "{\"count\":1,\"path\":\"a\\\\b\"}"
+		chat := "line1\nline2 <b>&amp;</b> \"quoted\""
+		buf := &bytes.Buffer{}
+		w := multipart.NewWriter(buf)
+		_, err := buildRequestForm(w, &EditMessageWidgetDataParams{
+			ChatID:     123,
+			MessageID:  7,
+			PublicData: &public,
+			ChatData:   &chat,
+		})
+		assertNoErr(t, err)
+		if err := w.Close(); err != nil {
+			t.Fatal(err)
+		}
+		form, err := multipart.NewReader(buf, w.Boundary()).ReadForm(1 << 20)
+		assertNoErr(t, err)
+		for name, want := range map[string]string{"public_data": public, "chat_data": chat} {
+			got, ok := form.Value[name]
+			if !ok || len(got) != 1 || got[0] != want {
+				t.Fatalf("field %q: got %v, want %q", name, got, want)
+			}
+		}
+	})
+
+	t.Run("EditMessageWidgetDataEmptyAndQuoted", func(t *testing.T) {
+		empty := ""
+		quoted := "say \"hi\""
+		c := &httpClient{t: t, resp: `true`, reqFields: map[string]string{
+			"message_id":  "4",
+			"public_data": "",
+			"chat_data":   quoted,
+		}, present: []string{"public_data"}}
+		b := &Bot{client: c}
+		resp, err := b.EditMessageWidgetData(context.Background(), &EditMessageWidgetDataParams{
+			MessageID:  4,
+			PublicData: &empty,
+			ChatData:   &quoted,
+		})
+		assertNoErr(t, err)
+		assertTrue(t, resp)
+	})
+
+	t.Run("EditSharedWidgetDataClears", func(t *testing.T) {
+		c := &httpClient{t: t, resp: `true`, reqFields: map[string]string{
+			"widget_id":   "w",
+			"public_data": "",
+			"cache_time":  "30",
+		}, present: []string{"public_data"}}
+		b := &Bot{client: c}
+		resp, err := b.EditSharedWidgetData(context.Background(), &EditSharedWidgetDataParams{
+			WidgetID:   "w",
+			PublicData: "",
+			CacheTime:  30,
+		})
+		assertNoErr(t, err)
+		assertTrue(t, resp)
+	})
+
+	t.Run("SendMessageEphemeralCallbackOmitsChat", func(t *testing.T) {
+		c := &httpClient{t: t, resp: `{"message_id":9,"date":1,"chat":{"id":1,"type":"private"}}`, reqFields: map[string]string{
+			"text":                         "hi",
+			"ephemeral_message_parameters": `{"callback_query_id":"q"}`,
+		}, absent: []string{"chat_id"}}
+		b := &Bot{client: c}
+		resp, err := b.SendMessage(context.Background(), &SendMessageParams{
+			Text: "hi",
+			EphemeralMessageParameters: &models.EphemeralMessageParameters{
+				CallbackQueryID: "q",
+			},
+		})
+		assertNoErr(t, err)
+		assertEqualInt(t, 9, resp.ID)
+	})
+
+	t.Run("GetUniqueGift", func(t *testing.T) {
+		c := &httpClient{t: t, resp: `{"name":"PlushPepe-1"}`, reqFields: map[string]string{
+			"name": "PlushPepe-1",
+		}}
+		b := &Bot{client: c}
+		resp, err := b.GetUniqueGift(context.Background(), &GetUniqueGiftParams{Name: "PlushPepe-1"})
+		assertNoErr(t, err)
+		assertEqualString(t, resp.Name, "PlushPepe-1")
+	})
+
+	t.Run("DeleteBusinessAccountGift", func(t *testing.T) {
+		c := &httpClient{t: t, resp: `true`, reqFields: map[string]string{
+			"business_connection_id": "bc",
+			"owned_gift_id":          "g",
+		}}
+		b := &Bot{client: c}
+		resp, err := b.DeleteBusinessAccountGift(context.Background(), &DeleteBusinessAccountGiftParams{
+			BusinessConnectionID: "bc",
+			OwnedGiftID:          "g",
+		})
+		assertNoErr(t, err)
+		assertTrue(t, resp)
+	})
+
+	t.Run("GetChatShareThemeBackdrops", func(t *testing.T) {
+		c := &httpClient{t: t, resp: `{"backdrops":[{"id":7,"name":"Sunset","colors":{"center_color":1,"edge_color":2,"symbol_color":3,"text_color":4}}]}`}
+		b := &Bot{client: c}
+		resp, err := b.GetChatShareThemeBackdrops(context.Background())
+		assertNoErr(t, err)
+		if len(resp.Backdrops) != 1 || resp.Backdrops[0].Name != "Sunset" {
+			t.Fatalf("%+v", resp)
+		}
+	})
+}
+
+func TestAnswerInlineQuery_CacheTime(t *testing.T) {
+	t.Parallel()
+
+	t.Run("DisableCache", func(t *testing.T) {
+		c := &httpClient{t: t, resp: `true`, reqFields: map[string]string{
+			"inline_query_id": "test-query-id",
+			"cache_time":      "0",
+		}}
+		b := &Bot{client: c}
+		params := &AnswerInlineQueryParams{
+			InlineQueryID: "test-query-id",
+			CacheTime:     0,
+			DisableCache:  true,
+		}
+		resp, err := b.AnswerInlineQuery(context.Background(), params)
+		assertNoErr(t, err)
+		assertTrue(t, resp)
+
+		data, err := json.Marshal(params)
+		assertNoErr(t, err)
+		if !strings.Contains(string(data), `"cache_time":0`) {
+			t.Errorf("json %s, expect cache_time 0", data)
+		}
+	})
+
+	t.Run("CacheTime", func(t *testing.T) {
+		c := &httpClient{t: t, resp: `true`, reqFields: map[string]string{
+			"inline_query_id": "test-query-id",
+			"cache_time":      "30",
+		}}
+		b := &Bot{client: c}
+		params := &AnswerInlineQueryParams{
+			InlineQueryID: "test-query-id",
+			CacheTime:     30,
+		}
+		resp, err := b.AnswerInlineQuery(context.Background(), params)
+		assertNoErr(t, err)
+		assertTrue(t, resp)
+
+		data, err := json.Marshal(params)
+		assertNoErr(t, err)
+		if !strings.Contains(string(data), `"cache_time":30`) {
+			t.Errorf("json %s, expect cache_time 30", data)
+		}
+	})
+
+	t.Run("ZeroOmitted", func(t *testing.T) {
+		c := &httpClient{t: t, resp: `true`, reqFields: map[string]string{
+			"inline_query_id": "test-query-id",
+		}, absent: []string{"cache_time"}}
+		b := &Bot{client: c}
+		params := &AnswerInlineQueryParams{
+			InlineQueryID: "test-query-id",
+			CacheTime:     0,
+		}
+		resp, err := b.AnswerInlineQuery(context.Background(), params)
+		assertNoErr(t, err)
+		assertTrue(t, resp)
+
+		data, err := json.Marshal(params)
+		assertNoErr(t, err)
+		if strings.Contains(string(data), `"cache_time"`) {
+			t.Errorf("json %s, cache_time must be absent", data)
+		}
+	})
+
+	t.Run("DisableCacheOverridesCacheTime", func(t *testing.T) {
+		c := &httpClient{t: t, resp: `true`, reqFields: map[string]string{
+			"inline_query_id": "test-query-id",
+			"cache_time":      "0",
+			"is_personal":     "true",
+		}}
+		b := &Bot{client: c}
+		params := &AnswerInlineQueryParams{
+			InlineQueryID: "test-query-id",
+			CacheTime:     30,
+			IsPersonal:    true,
+			DisableCache:  true,
+		}
+		resp, err := b.AnswerInlineQuery(context.Background(), params)
+		assertNoErr(t, err)
+		assertTrue(t, resp)
+
+		data, err := json.Marshal(params)
+		assertNoErr(t, err)
+		if !strings.Contains(string(data), `"cache_time":0`) || strings.Contains(string(data), `"cache_time":30`) {
+			t.Errorf("json %s, expect cache_time 0", data)
+		}
+	})
+}
+
+func TestBot_SetMySettings(t *testing.T) {
+	t.Run("empty", func(t *testing.T) {
+		c := &httpClient{t: t, resp: `true`, emptyBody: true}
+		b := &Bot{client: c}
+		resp, err := b.SetMySettings(context.Background(), &SetMySettingsParams{})
+		assertNoErr(t, err)
+		assertTrue(t, resp)
+	})
+
+	t.Run("explicit values", func(t *testing.T) {
+		empty := ""
+		zero := 0
+		c := &httpClient{t: t, resp: `true`, reqFields: map[string]string{
+			"can_join_groups":                   "false",
+			"inline_query_placeholder":          "",
+			"inline_feedback_share_denominator": "0",
+			"callback_query_mode":               "inline",
+		}, present: []string{"inline_query_placeholder"}, absent: []string{
+			"supports_inline_queries",
+			"has_topic_sidebar",
+		}}
+		b := &Bot{client: c}
+		resp, err := b.SetMySettings(context.Background(), &SetMySettingsParams{
+			CanJoinGroups:                  False(),
+			InlineQueryPlaceholder:         &empty,
+			InlineFeedbackShareDenominator: &zero,
+			CallbackQueryMode:              CallbackQueryModeInline,
+		})
+		assertNoErr(t, err)
+		assertTrue(t, resp)
+	})
+
+	t.Run("preserves placeholder characters", func(t *testing.T) {
+		placeholder := "{\"count\":1,\"path\":\"a\\\\b\"}\n<b>&amp;</b> \"quoted\""
+		buf := &bytes.Buffer{}
+		w := multipart.NewWriter(buf)
+		_, err := buildRequestForm(w, &SetMySettingsParams{
+			InlineQueryPlaceholder: &placeholder,
+		})
+		assertNoErr(t, err)
+		if err := w.Close(); err != nil {
+			t.Fatal(err)
+		}
+		form, err := multipart.NewReader(buf, w.Boundary()).ReadForm(1 << 20)
+		assertNoErr(t, err)
+		got, ok := form.Value["inline_query_placeholder"]
+		if !ok || len(got) != 1 || got[0] != placeholder {
+			t.Fatalf("placeholder: got %v, want %q", got, placeholder)
+		}
+	})
 }
